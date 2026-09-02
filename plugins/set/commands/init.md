@@ -534,7 +534,9 @@ You are a {domain} specialist agent in the SET workflow. You have deep expertise
 
 ## Conventions
 - {Domain-specific conventions from CLAUDE.md or detected patterns}
-- Follow `references/testing-principles.md` for any tests you write or review.
+- Lean testing, no exceptions: one test per behavior/workflow (not one per assertion);
+  never `describe`/`beforeEach`/`afterEach` or equivalent setup hooks — inline setup
+  per test; no tautological assertions.
 ```
 
 **Frontmatter rules (these make the agent spawnable — do not skip):**

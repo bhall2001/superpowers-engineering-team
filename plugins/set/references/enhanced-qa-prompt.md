@@ -25,7 +25,14 @@ WORKFLOW:
 
    --- STAGE 2: CODE QUALITY ---
    f. Run the FULL test suite
-   g. Review: test leanness per `references/testing-principles.md` (flag bloat, shared-fixture overuse, tautological assertions), architecture patterns, security (injection/XSS/secrets/validation), DRY
+   g. Review test leanness — this is a quality issue, same severity as a security bug:
+      - `describe`/`beforeEach`/`afterEach` (or pytest fixtures, `@BeforeEach`, etc.)
+        anywhere in a new or touched test file → FAIL. Setup must be inlined per test.
+      - One test per assertion where the assertions belong to the same workflow → FAIL.
+        Fewer, longer tests are correct; do not ask the builder to split them up.
+      - A tautological assertion (asserts a constant equals itself, or rebuilds
+        `expected` with the same logic as the code under test) → FAIL.
+      - Also review: architecture patterns, security (injection/XSS/secrets/validation), DRY
    h. If quality issues found: create fix task, message builder with specifics
    i. Both stages pass → message team lead confirming task passed QA
 

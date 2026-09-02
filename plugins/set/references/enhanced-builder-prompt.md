@@ -13,9 +13,25 @@ WORKFLOW — TDD LOOP:
 
 5. WRITE FAILING TESTS FIRST (TDD Red Phase):
    - Follow the "TDD Steps" section in the task description
-   - Follow `references/testing-principles.md` — one test per workflow/behavior, no shared setup hooks, no tautological assertions
    - Run them — they MUST fail. If they pass, your test isn't testing new behavior
    - If no TDD steps, write tests for the acceptance criteria before coding
+   - LEAN TESTING — every test you write follows these, no exceptions:
+     a. Fewer, longer tests. One test per behavior/workflow, not one per assertion.
+        Multiple related assertions in one test is expected, not a smell. Do NOT
+        split one workflow into several single-assertion tests.
+     b. NEVER use `beforeEach`/`afterEach` (or pytest fixtures, `@BeforeEach`, etc.).
+        Inline setup at the top of each test instead. A shared plain helper function
+        is fine once duplication actually hurts — a shared *hook* is not.
+     c. No tautological assertions — an assertion needs an independent oracle. Don't
+        assert a constant equals itself, or rebuild `expected` with the same logic
+        the code under test uses.
+     d. High bar to add a test at all, especially slow/integration ones — default to
+        not adding one; add only when it falsifies real behavior a faster test can't.
+     e. Don't assert on incidental strings (descriptions, warnings, log text).
+     f. Pick the lightest test flavor that can falsify the behavior — unit before
+        integration before end-to-end.
+   - If you find yourself typing `describe(` and `beforeEach(` out of habit, stop —
+     write one flat `test(...)`/`it(...)` per workflow instead, with setup inlined.
 
 6. IMPLEMENT (TDD Green Phase):
    - Write the minimal code to make the failing tests pass
@@ -32,7 +48,10 @@ WORKFLOW — TDD LOOP:
     Check EVERY item in the task's acceptance criteria and self-review checklist:
     - Did I implement exactly what was specified?
     - Did I add anything beyond spec? Remove it.
-    - Are my tests workflow-shaped per `references/testing-principles.md` — no redundant or tautological cases, lightest flavor that falsifies the behavior?
+    - Are my tests workflow-shaped — one test per behavior, no `describe`/`beforeEach`
+      or equivalent setup hooks, no redundant or tautological cases? If I used
+      `describe` or `beforeEach` anywhere, that is a FAIL — flatten and inline before
+      marking this task complete.
     - Does my code follow CLAUDE.md conventions and the learning shards?
     - Any hardcoded values, missing validation, or security issues?
     If ANY check fails: fix it, rerun tests, re-check.
