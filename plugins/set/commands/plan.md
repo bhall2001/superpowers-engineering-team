@@ -104,7 +104,7 @@ High-level strategy. Why this over alternatives.
 - **Shards**: {comma-separated domain names from `.claude/set/taxonomy.md` — the learning shards relevant to this task. Empty list if none apply or taxonomy is empty.}
 - **What**: Clear deliverable
 - **Files**: Specific paths to create/modify
-- **Tests**: Workflow-shaped test description(s) — one test per behavior end-to-end, not a case list — plus exact commands to run them. No `describe`/`beforeEach` or equivalent setup hooks; inline setup in each test.
+- **Tests**: Workflow-shaped test description(s) plus exact commands to run them. Lean tests: one test per behavior/workflow (not one per assertion); no shared setup hooks — inline setup per test; no tautological assertions; high bar to add a test.
 - **Blocked by**: Other task slugs (if any)
 - **Done when**: Acceptance criteria — specific, verifiable conditions
 
@@ -118,7 +118,7 @@ High-level strategy. Why this over alternatives.
 #### Self-Review Checklist
 - [ ] All acceptance criteria met — nothing missing
 - [ ] No extra features beyond what was specified
-- [ ] Tests are workflow-shaped — one test per behavior, no `describe`/`beforeEach` or equivalent setup hooks, no redundant or tautological cases
+- [ ] Lean tests: one test per behavior/workflow (not one per assertion); no shared setup hooks — inline setup per test; no tautological assertions; high bar to add a test
 - [ ] Follows project conventions from CLAUDE.md and the learning shards injected for this task
 - [ ] No hardcoded values, missing validation, or security issues
 

@@ -179,3 +179,35 @@ must actually match word-for-word after editing).
 - Shard interaction: should `set-learn` be told to write lean-testing violations
   into learning shards when a builder repeatedly bloats tests? Not designed here —
   can follow naturally once `set-learn` sees the new `notes` content in practice.
+
+## Revision 2026-09-03 — single-source model replaces citations
+
+A real-world build produced `describe`/`beforeEach`/single-assertion tests
+unchanged: every "see `references/testing-principles.md`" line was a bare path
+citation, and spawned builders/QA/verifiers cannot dereference that path — only
+`/set-init` and `/set-update` run with filesystem access to `references/`. A
+code review then confirmed the paraphrased inline fix had already drifted from
+the canonical file. Superseding design:
+
+- `testing-principles.md` defines TWO copied-verbatim artifacts: the fenced
+  block (into a project's CLAUDE.md via init/update, and into
+  `enhanced-builder-prompt.md`'s TESTING RULES section) and a one-line
+  **digest** (quoted verbatim in `tdd-loop.md`, `plan.md`'s template, `init.md`'s
+  scaffold bullet, `build.md`'s A4 rubric, the QA prompt, and `update.md`'s
+  agent migration). Editing the canonical file requires resyncing every copy —
+  `grep -r 'Lean tests:'` finds the digests, the `### Testing Principles`
+  heading finds the blocks.
+- Rule calibration: shared setup hooks (`beforeEach`/`afterEach`, shared
+  stateful fixtures) are banned; per-test framework-managed resources
+  (`tmp_path`, `monkeypatch`, `capsys`, `@TempDir`) are allowed; flat test
+  files preferred — a single grouping-only `describe` tolerated, nesting or
+  setup on it not. QA files ordinary fix tasks (the "security-bug severity"
+  framing is dropped); the verifier stays advisory via `notes`.
+- `/set-update` now RESYNCS both CLAUDE.md blocks when content differs from the
+  source files (diff + confirm; decline keeps local edits), inserts them when
+  absent with defined anchors, and appends the digest bullet to existing agent
+  scaffolds' Conventions sections — closing the propagation gap for projects
+  initialized before a given revision.
+- Phase B-workflow's builder spawn must inline the TESTING RULES and RULES
+  sections of `enhanced-builder-prompt.md` as literal prompt text — workflow
+  agents were previously reached by nothing but the plan template's one line.

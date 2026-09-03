@@ -243,7 +243,7 @@ git ls-files 2>/dev/null | sed -n 's/.*\.\([A-Za-z0-9]\{1,10\}\)$/\1/p' | sort |
 ### 5b: Lockfiles / package manager
 
 ```bash
-ls pnpm-lock.yaml yarn.lock bun.lock package-lock.json 2>/dev/null
+ls pnpm-lock.yaml yarn.lock bun.lock bun.lockb package-lock.json 2>/dev/null
 ls poetry.lock uv.lock Pipfile.lock pdm.lock 2>/dev/null
 ls composer.lock Gemfile.lock go.sum Cargo.lock packages.lock.json mix.lock 2>/dev/null
 ```
@@ -263,9 +263,9 @@ grep -iE '(django|flask|fastapi|starlette|litestar|pyramid|tornado|aiohttp|sanic
 # PHP
 grep -E '"(laravel/|symfony/|slim/|cakephp/|yiisoft/|laminas/|drupal/|wordpress|livewire|inertiajs)' composer.json 2>/dev/null | head -8
 
-# .NET
-grep -hoE 'Include="(Microsoft\.AspNetCore[^"]*|Microsoft\.EntityFrameworkCore[^"]*|Blazor[^"]*|MassTransit|Dapper|MediatR)"' *.csproj **/*.csproj 2>/dev/null | sort -u | head -8
-grep -E '<(Project Sdk|TargetFramework|OutputType)' *.csproj 2>/dev/null | head -5
+# .NET — find, not **/: globstar needs bash 4+ and macOS ships bash 3.2
+find . -maxdepth 4 -name '*.csproj' -not -path '*/bin/*' -not -path '*/obj/*' -exec grep -hoE 'Include="(Microsoft\.AspNetCore[^"]*|Microsoft\.EntityFrameworkCore[^"]*|Blazor[^"]*|MassTransit|Dapper|MediatR)"' {} + 2>/dev/null | sort -u | head -8
+find . -maxdepth 4 -name '*.csproj' -not -path '*/bin/*' -not -path '*/obj/*' -exec grep -E '<(Project Sdk|TargetFramework|OutputType)' {} + 2>/dev/null | head -5
 
 # Ruby
 grep -E "gem ['\"](rails|sinatra|hanami|grape|roda|rack|sidekiq|rspec)" Gemfile 2>/dev/null | head -8
@@ -292,7 +292,7 @@ mere presence of output:
 ```bash
 echo "=== UI evidence ==="
 echo -n "component/template files: "
-git ls-files 2>/dev/null | grep -icE '\.(jsx|tsx|vue|svelte|astro|razor|cshtml|blade\.php|erb|haml|slim|hbs|mustache|twig|jinja2?|html?|xaml|storyboard|dart)$'
+git ls-files 2>/dev/null | grep -icE '\.(jsx|tsx|vue|svelte|astro|razor|cshtml|blade\.php|erb|haml|slim|hbs|mustache|twig|jinja2?|html?|xaml|storyboard)$'
 echo -n "stylesheets: "
 git ls-files 2>/dev/null | grep -icE '\.(css|scss|sass|less|styl)$'
 echo -n "js ui deps: "
@@ -331,8 +331,8 @@ ls .eslintrc* eslint.config* biome.json .prettierrc* 2>/dev/null
 ls .ruff.toml ruff.toml .flake8 .pylintrc mypy.ini setup.cfg 2>/dev/null
 ls .php-cs-fixer*.php phpcs.xml* phpstan.neon* psalm.xml 2>/dev/null
 ls .rubocop.yml .editorconfig .golangci.yml rustfmt.toml clippy.toml 2>/dev/null
-ls tsconfig.json jsconfig.json .Directory.Build.props 2>/dev/null
-grep -E '<(Nullable|TreatWarningsAsErrors|EnableNETAnalyzers)>' *.csproj 2>/dev/null | head -3
+ls tsconfig.json jsconfig.json Directory.Build.props 2>/dev/null
+find . -maxdepth 4 -name '*.csproj' -not -path '*/bin/*' -not -path '*/obj/*' -exec grep -E '<(Nullable|TreatWarningsAsErrors|EnableNETAnalyzers)>' {} + 2>/dev/null | head -3
 ```
 
 ### 5f: Data layer
@@ -405,7 +405,9 @@ This project uses the Superpowers Engineering Team workflow:
 Specialists live in `.claude/agents/`; dated learnings in `.claude/set/learnings/{domain}.md`.
 
 ### Per-Task TDD Loop (enforced by /set-build for every builder)
-1. Write failing tests first (TDD red phase)
+1. Write failing tests first (TDD red phase). Lean tests: one test per
+   behavior/workflow (not one per assertion); no shared setup hooks — inline
+   setup per test; no tautological assertions; high bar to add a test
 2. Implement minimal code to pass (TDD green phase)
 3. Refactor while keeping tests green
 4. Run tests — if fail: read error, fix, retry
@@ -415,24 +417,30 @@ Specialists live in `.claude/agents/`; dated learnings in `.claude/set/learnings
 
 ### Testing Principles (enforced by /set-build for every builder)
 1. Fewer, longer tests — one test per behavior/workflow, not one per assertion.
-   Multiple related assertions in one test is expected, not a smell.
-2. No shared mutable setup hooks (`beforeEach`/`afterEach`, pytest fixtures,
-   `@BeforeEach`, etc.) — inline setup per test. Extract a shared plain
-   function only after real duplication pain across many tests.
-3. No tautological assertions — an assertion needs an independent oracle.
+   Multiple related assertions in one test is expected, not a smell. Never
+   split one workflow into single-assertion tests.
+2. No shared setup hooks — no `beforeEach`/`afterEach`, and no shared fixtures
+   or `@BeforeEach` methods holding state reused across tests. Inline setup at
+   the top of each test. Per-test framework-managed resources (`tmp_path`,
+   `monkeypatch`, `capsys`, `@TempDir`) are fine. A shared plain helper
+   function is fine once duplication actually hurts — a hook is not.
+3. Prefer flat test files — top-level `test(...)`/`it(...)`, one per workflow.
+   A single `describe`/`context` used purely to group is tolerable; nesting
+   them, or hanging any setup on them, is not.
+4. No tautological assertions — an assertion needs an independent oracle.
    Reject identity predicates, constant-to-self pins, algorithm echoes
    (rebuilding `expected` with the same logic as the code under test), and
    self-equality checks.
-4. High bar to add a test, especially slow/integration ones — default to
+5. High bar to add a test, especially slow/integration ones — default to
    not adding one; add only when it falsifies real behavior a faster test
    can't reach.
-5. No regression tests for improbable bugs unless the flow's importance
+6. No regression tests for improbable bugs unless the flow's importance
    justifies the ongoing maintenance cost.
-6. No prose/copy-pinning — don't assert on incidental strings (descriptions,
+7. No prose/copy-pinning — don't assert on incidental strings (descriptions,
    warnings). Test behavior and contracts, not copy.
-7. Absence assertions only when state flips (present → action → absent) —
+8. Absence assertions only when state flips (present → action → absent) —
    not as a lone post-deletion check.
-8. Pick the lightest test flavor that can falsify the behavior — unit
+9. Pick the lightest test flavor that can falsify the behavior — unit
    before integration before end-to-end.
 
 ### Build Commands
@@ -534,9 +542,9 @@ You are a {domain} specialist agent in the SET workflow. You have deep expertise
 
 ## Conventions
 - {Domain-specific conventions from CLAUDE.md or detected patterns}
-- Lean testing, no exceptions: one test per behavior/workflow (not one per assertion);
-  never `describe`/`beforeEach`/`afterEach` or equivalent setup hooks — inline setup
-  per test; no tautological assertions.
+- Lean tests: one test per behavior/workflow (not one per assertion); no shared
+  setup hooks — inline setup per test; no tautological assertions; high bar to
+  add a test.
 ```
 
 **Frontmatter rules (these make the agent spawnable — do not skip):**

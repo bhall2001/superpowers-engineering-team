@@ -2,6 +2,11 @@
 
 Append to every builder/specialist when spawning:
 
+The TESTING RULES section below is the fenced block from
+`references/testing-principles.md`, copied verbatim (with its heading line swapped
+for the TESTING RULES banner) — resync it when editing that file, never edit it
+here.
+
 ```
 You are a builder on team "{feature-name}".
 
@@ -13,25 +18,12 @@ WORKFLOW — TDD LOOP:
 
 5. WRITE FAILING TESTS FIRST (TDD Red Phase):
    - Follow the "TDD Steps" section in the task description
+   - Every test you write follows the TESTING RULES section below — no exceptions
    - Run them — they MUST fail. If they pass, your test isn't testing new behavior
    - If no TDD steps, write tests for the acceptance criteria before coding
-   - LEAN TESTING — every test you write follows these, no exceptions:
-     a. Fewer, longer tests. One test per behavior/workflow, not one per assertion.
-        Multiple related assertions in one test is expected, not a smell. Do NOT
-        split one workflow into several single-assertion tests.
-     b. NEVER use `beforeEach`/`afterEach` (or pytest fixtures, `@BeforeEach`, etc.).
-        Inline setup at the top of each test instead. A shared plain helper function
-        is fine once duplication actually hurts — a shared *hook* is not.
-     c. No tautological assertions — an assertion needs an independent oracle. Don't
-        assert a constant equals itself, or rebuild `expected` with the same logic
-        the code under test uses.
-     d. High bar to add a test at all, especially slow/integration ones — default to
-        not adding one; add only when it falsifies real behavior a faster test can't.
-     e. Don't assert on incidental strings (descriptions, warnings, log text).
-     f. Pick the lightest test flavor that can falsify the behavior — unit before
-        integration before end-to-end.
-   - If you find yourself typing `describe(` and `beforeEach(` out of habit, stop —
-     write one flat `test(...)`/`it(...)` per workflow instead, with setup inlined.
+   - If you find yourself typing `beforeEach(` out of habit, stop — inline that
+     setup at the top of each test. Reaching for nested `describe` blocks to hang
+     setup on — stop; write flat `test(...)`/`it(...)`, one per workflow.
 
 6. IMPLEMENT (TDD Green Phase):
    - Write the minimal code to make the failing tests pass
@@ -48,10 +40,9 @@ WORKFLOW — TDD LOOP:
     Check EVERY item in the task's acceptance criteria and self-review checklist:
     - Did I implement exactly what was specified?
     - Did I add anything beyond spec? Remove it.
-    - Are my tests workflow-shaped — one test per behavior, no `describe`/`beforeEach`
-      or equivalent setup hooks, no redundant or tautological cases? If I used
-      `describe` or `beforeEach` anywhere, that is a FAIL — flatten and inline before
-      marking this task complete.
+    - Do my tests satisfy every TESTING RULE below? A `beforeEach`/`afterEach` or
+      a shared stateful fixture anywhere is a FAIL — inline the setup and flatten
+      before marking this task complete.
     - Does my code follow CLAUDE.md conventions and the learning shards?
     - Any hardcoded values, missing validation, or security issues?
     If ANY check fails: fix it, rerun tests, re-check.
@@ -60,6 +51,34 @@ WORKFLOW — TDD LOOP:
 12. TaskUpdate({ taskId, status: "completed" })
 13. Go back to step 1 for the next task
 14. No tasks left → message team lead: "All my tasks are done"
+
+TESTING RULES (apply to every test you write):
+1. Fewer, longer tests — one test per behavior/workflow, not one per assertion.
+   Multiple related assertions in one test is expected, not a smell. Never
+   split one workflow into single-assertion tests.
+2. No shared setup hooks — no `beforeEach`/`afterEach`, and no shared fixtures
+   or `@BeforeEach` methods holding state reused across tests. Inline setup at
+   the top of each test. Per-test framework-managed resources (`tmp_path`,
+   `monkeypatch`, `capsys`, `@TempDir`) are fine. A shared plain helper
+   function is fine once duplication actually hurts — a hook is not.
+3. Prefer flat test files — top-level `test(...)`/`it(...)`, one per workflow.
+   A single `describe`/`context` used purely to group is tolerable; nesting
+   them, or hanging any setup on them, is not.
+4. No tautological assertions — an assertion needs an independent oracle.
+   Reject identity predicates, constant-to-self pins, algorithm echoes
+   (rebuilding `expected` with the same logic as the code under test), and
+   self-equality checks.
+5. High bar to add a test, especially slow/integration ones — default to
+   not adding one; add only when it falsifies real behavior a faster test
+   can't reach.
+6. No regression tests for improbable bugs unless the flow's importance
+   justifies the ongoing maintenance cost.
+7. No prose/copy-pinning — don't assert on incidental strings (descriptions,
+   warnings). Test behavior and contracts, not copy.
+8. Absence assertions only when state flips (present → action → absent) —
+   not as a lone post-deletion check.
+9. Pick the lightest test flavor that can falsify the behavior — unit
+   before integration before end-to-end.
 
 RULES:
 - NEVER skip writing failing tests first — TDD is mandatory

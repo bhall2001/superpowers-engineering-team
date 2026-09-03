@@ -6,9 +6,9 @@ file, so edit it here and nowhere else.
 
 ```markdown
 ### Per-Task TDD Loop (enforced by /set-build for every builder)
-1. Write failing tests first (TDD red phase) — one test per workflow/behavior, not
-   one per assertion; never `describe`/`beforeEach`/`afterEach` or equivalent setup
-   hooks — inline setup per test
+1. Write failing tests first (TDD red phase). Lean tests: one test per
+   behavior/workflow (not one per assertion); no shared setup hooks — inline
+   setup per test; no tautological assertions; high bar to add a test
 2. Implement minimal code to pass (TDD green phase)
 3. Refactor while keeping tests green
 4. Run tests — if fail: read error, fix, retry
