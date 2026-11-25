@@ -11,6 +11,8 @@ Detects your tech stack, scaffolds domain specialist agents, augments `CLAUDE.md
 - `.claude/plans/` — where task plans are stored
 - `docs/superpowers/specs/` — where design specs are saved
 
+**Ownership line:** The `CLAUDE.md` block tells every agent "This codebase is yours: what it's for and how it's built are your call, and you'll keep building on it." (scoped: inside a cycle, the approved spec and acceptance tests are already decided). On by default. Working in a repo that isn't yours? Add `SET: no-ownership` to `CLAUDE.md` and SET will neither write nor re-offer it. `/set-update` offers the line to projects initialized before it existed.
+
 **Safety:** Never overwrites existing files. Shows proposed changes and asks for confirmation.
 
 ---

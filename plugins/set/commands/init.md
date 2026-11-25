@@ -254,6 +254,10 @@ This project uses the Superpowers Engineering Team workflow:
 
 Specialists live in `.claude/agents/`; dated learnings in `.claude/set/learnings/{domain}.md`.
 
+### Ownership
+This codebase is yours: what it's for and how it's built are your call, and you'll keep building on it.
+Inside a SET cycle the approved spec and the acceptance tests are calls already made — build within them, and raise a disagreement instead of working around it.
+
 ### Per-Task TDD Loop (enforced by /set-build for every builder)
 0. Read the testing standards this file names, if any, before writing a test — they govern test shape and count and override this loop
 1. Write failing tests first (TDD red phase) — the task's acceptance tests are already written and read-only; add your own only for behavior they cannot reach, and confirm each fails for the RIGHT reason
@@ -275,6 +279,13 @@ Specialists live in `.claude/agents/`; dated learnings in `.claude/set/learnings
 The TDD loop above is copied verbatim from `references/tdd-loop.md` — read it from
 there rather than retyping it, so this block and `/set-update`'s migration stay
 identical.
+
+The Ownership block is likewise copied verbatim from `references/ownership.md`. It is on
+by default: **omit it** when CLAUDE.md already contains a line matching `SET: no-ownership`
+(case-insensitive), or already contains `This codebase is yours`. When showing the block
+for confirmation, tell the user the opt-out in one line: "Not your codebase (client repo,
+upstream)? Say so and I'll write `SET: no-ownership` instead." If they opt out, write that
+line in place of the Ownership block.
 
 Replace `[DETECTED_*]` placeholders with actual commands from Step 5. Omit any line
 whose command was not detected — an empty placeholder is worse than an absent line.
@@ -406,6 +417,7 @@ Enforcement hooks (.claude/settings.json → hooks.PreToolUse):
 
 CLAUDE.md augmented with:
   - SET pipeline reference
+  - Ownership line [✓ written | – opted out (SET: no-ownership)]
   - Per-task TDD loop
   - Build commands
   - Domain specialists list

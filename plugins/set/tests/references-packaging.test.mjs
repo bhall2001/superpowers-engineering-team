@@ -83,6 +83,36 @@ test("update.md defers to the canonical loop instead of carrying its own copy", 
   );
 });
 
+// Same two-copy arrangement as the TDD loop: init.md inlines, update.md cites.
+test("the Ownership block in init.md is byte-identical to references/ownership.md", () => {
+  const block = (src, file) => {
+    const at = src.indexOf("### Ownership\n");
+    assert.notEqual(at, -1, `Ownership heading not found in ${file}`);
+    return src.slice(at).split("\n").slice(0, 3).join("\n");
+  };
+  const canonical = block(readFileSync(join(REF_DIR, "ownership.md"), "utf8"), "ownership.md");
+  assert.match(
+    canonical,
+    /\nThis codebase is yours: what it's for and how it's built are your call, and you'll keep building on it\.\n/,
+    "the recommended ownership sentence must stay verbatim",
+  );
+  assert.equal(
+    block(readFileSync(join(REPO, "plugins/set/commands/init.md"), "utf8"), "init.md"),
+    canonical,
+    "init.md's Ownership block has drifted from references/ownership.md",
+  );
+});
+
+test("init and update both honor the SET: no-ownership opt-out and update cites the canonical block", () => {
+  for (const f of ["init.md", "update.md"]) {
+    const src = readFileSync(join(REPO, "plugins/set/commands", f), "utf8");
+    assert.match(src, /SET: no-ownership/, `${f} must honor the opt-out`);
+    assert.match(src, /references\/ownership\.md/, `${f} must cite the canonical block`);
+  }
+  const update = readFileSync(join(REPO, "plugins/set/commands/update.md"), "utf8");
+  assert.doesNotMatch(update, /what it's for and how it's built/, "update.md re-inlined the block");
+});
+
 // The loop defers to the project's testing standard first, and the acceptance-test
 // contract is cited from every file that depends on it. A command that drops the citation
 // silently reverts to builder-authored tests.

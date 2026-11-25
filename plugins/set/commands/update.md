@@ -46,6 +46,29 @@ If present, propose replacing **that heading and its numbered list** (steps 1–
 
 Show the user a diff of the old block vs. the new block. Apply only on confirmation.
 
+#### 1a-bis: Add the Ownership block
+
+Projects initialized before SET wrote an ownership line lack it. Independent of the
+marker above — check every run:
+
+```bash
+if grep -qi 'SET: no-ownership' CLAUDE.md 2>/dev/null; then echo OPTED-OUT
+elif grep -q 'This codebase is yours' CLAUDE.md 2>/dev/null; then echo PRESENT
+elif grep -q '^## SET Workflow' CLAUDE.md 2>/dev/null; then echo MISSING
+else echo NO-SET-BLOCK; fi
+```
+
+- `OPTED-OUT` / `PRESENT` / `NO-SET-BLOCK` → no change. (`NO-SET-BLOCK` means the project
+  was never initialized; that is `/set-init`'s job.)
+- `MISSING` → propose inserting the fenced block from `references/ownership.md` — read it
+  from there, verbatim — inside `## SET Workflow`, immediately before the
+  `### Per-Task TDD Loop` heading (or at the end of the section if that heading is gone).
+  Tell the user the opt-out in one line: "Not your codebase (client repo, upstream)? Say
+  so and I'll write `SET: no-ownership` instead." If they opt out, write that line there
+  instead, so this step never asks again.
+
+Show the diff. Apply only on confirmation.
+
 #### 1b: Migrate agent scaffolds in `.claude/agents/*.md`
 
 For each file, check the opening line for the stale phrase `specialist on a SET Agent Team`. If found, propose replacing **only** that phrase:
@@ -152,7 +175,7 @@ Print nothing when neither artifact was present.
 
 #### 1d: Report migration result
 
-List exactly what was migrated (CLAUDE.md block: yes/no; which agent files had stale-phrase edits; which agent files had frontmatter added, `name:` fixed, or were flagged for review; shard trackability: already trackable / `.gitignore` fixed / still ignored by choice; stale Serena bookkeeping: removed / already absent) or confirm the project was already current. Note that plans, specs, shards, and taxonomy need no migration — they are format-compatible with 1.0.
+List exactly what was migrated (CLAUDE.md block: yes/no; ownership line: added / already present / opted out; which agent files had stale-phrase edits; which agent files had frontmatter added, `name:` fixed, or were flagged for review; shard trackability: already trackable / `.gitignore` fixed / still ignored by choice; stale Serena bookkeeping: removed / already absent) or confirm the project was already current. Note that plans, specs, shards, and taxonomy need no migration — they are format-compatible with 1.0.
 
 If shards were just made trackable, say so plainly: the learnings are now visible to `git status` and committing them is the user's call.
 
