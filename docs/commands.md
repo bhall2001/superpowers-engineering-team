@@ -84,6 +84,8 @@ Spawns one builder teammate per task, each routed by the task's specialist (matc
 - Acceptance tests present, red for the right reason, green, and unmodified; throwaway probe tests (added and removed, never committed)
 - Lint and typecheck clean
 
+**Agents decide among themselves.** No agent stops to ask the lead or you what a criterion means. A builder facing ambiguity picks the reading closest to the spec and records it as a `SET-Decision:` commit trailer; the verifier judges that assumption against the spec. A builder that believes an acceptance test or a finding is wrong files a dispute: a fresh agent in the disputed role answers, and a deadlock goes to a third fresh agent whose ruling is binding. The lead only spawns and relays. A builder never edits an acceptance test under any outcome. Every recorded decision is listed at the build gate and carried into `/set-review`, and survives `--resume`.
+
 ### Wrap Up
 Folds completed tasks back, reports worktree location, and suggests `/set-review`.
 

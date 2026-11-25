@@ -69,13 +69,21 @@ Appended to the task's A3 bundle:
 ## Acceptance tests (read-only)
 Files: {files}    Stubs: {stubs}    Commit: {sha}
 Written for this task by someone other than you. You may not edit, delete, skip or weaken
-them. Replace the stubs with the implementation. If a test looks wrong, message the lead
-with why — the lead decides.
+them. Replace the stubs with the implementation. If a test is wrong by the spec, file a
+DISPUTE and keep working — a fresh agent answers, not the lead.
 ```
+
+## When a builder disputes a test
+
+`references/peer-resolution.md` governs. The original author is not kept alive: a **fresh**
+author answers the dispute and either revises the test or upholds it, and a deadlock goes
+to a third fresh agent whose ruling is binding. The builder never edits the test under any
+outcome. After a revision the task's acceptance commit is the revision commit.
 
 ## What the verifier checks
 
-- `git diff {sha}..HEAD -- {files}` is empty (the builder did not touch them).
+- `git diff {sha}..HEAD -- {files}` is empty (the builder did not touch them). `{sha}` is
+  the latest revision commit if a dispute revised them.
 - They pass now, and each was red for a right reason when authored.
 - Up to 3 throwaway probes run under a lock, by explicit file path, and are deleted in the
   same command. No worktrees, no source edits, nothing committed (`commands/build.md` T3).

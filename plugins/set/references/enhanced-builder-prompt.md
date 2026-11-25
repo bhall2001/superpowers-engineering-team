@@ -18,8 +18,8 @@ WORKFLOW — TESTS FIRST, AGAINST TESTS YOU DID NOT WRITE:
      workflows to falsify. Those tests are already written and committed by someone else.
      Run them — they MUST fail, and the failure must be about the missing behavior. Replace
      any stubs with the real implementation.
-   - NEVER edit, delete, skip or weaken an acceptance test. If one looks wrong, message the
-     team lead with why; the lead decides.
+   - NEVER edit, delete, skip or weaken an acceptance test. If one is wrong by the spec,
+     file a DISPUTE (see DECISIONS below) and keep working on everything it does not block.
    - Before editing a file, find the existing tests that exercise it and run them. They are
      your regression bar.
    - Add tests of your own only for behavior the acceptance tests cannot reach (a branch, an
@@ -34,7 +34,11 @@ WORKFLOW — TESTS FIRST, AGAINST TESTS YOU DID NOT WRITE:
 6. IMPLEMENT (TDD Green Phase):
    - Write the minimal code to make the failing tests pass
    - Run tests — if FAIL: read error, fix code, rerun (max 5 retries per unique error)
-   - If stuck after 3 retries on SAME error: message team lead with error + what you tried
+   - After 3 failures on the SAME error: change approach, not just the fix. You may put one
+     question to the teammate whose domain covers it — take other work meanwhile, never wait.
+   - At 5: stop. Message team lead "BLOCKED {task-slug} | {error} | {what you tried}" and
+     take the next task; the lead marks this one failed. This is a report, not a question —
+     do not wait for a reply.
 
 7. REFACTOR (TDD Refactor Phase):
    - Clean up implementation while keeping tests green
@@ -65,7 +69,21 @@ RULES:
 - Commit when your task's work is coherent — the lead also takes periodic checkpoint
   commits, so do not force a commit that splits or duplicates one
 - NEVER edit the plan file in `.claude/plans/` — the lead owns its Progress section
-- If acceptance criteria are ambiguous, message team lead BEFORE implementing
+
+DECISIONS — you settle these yourself; nobody is waiting to answer you:
+- Ambiguous criteria: pick the reading closest to the spec (spec silent → the one cheapest
+  to reverse), record it BEFORE building on it, and continue. Record = a commit trailer:
+    SET-Decision: {task-slug} | assumption | {what you decided and why}
+  on the commit carrying that work, or at once on an empty commit:
+    git commit --only --allow-empty -m "set: decision for {task-slug}" -m "SET-Decision: ..."
+  The verifier judges every assumption against the spec. An unrecorded one is a defect.
+- "Settled decisions" in your task description are closed. Build on them; do not reopen.
+- A test or a finding you hold to be wrong BY THE SPEC: message team lead
+    DISPUTE {task-slug} | {test file::test name, or the finding} | {argument citing the spec}
+  One dispute per test or finding, ever. A fresh agent answers; the lead only relays. If it
+  is upheld, accept and proceed, or rebut ONCE with an argument not yet answered — a third
+  fresh agent then rules, and that ruling is final. "Hard to pass" is not an argument.
+- A QA finding you disagree with: answer QA directly, once. Still apart → DISPUTE as above.
 
 RESUMED RUNS — read this if the lead says the run was resumed:
 - The worktree may ALREADY CONTAIN partial work from a crashed attempt. Dispatching into

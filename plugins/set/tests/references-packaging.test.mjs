@@ -113,6 +113,30 @@ test("init and update both honor the SET: no-ownership opt-out and update cites 
   assert.doesNotMatch(update, /what it's for and how it's built/, "update.md re-inlined the block");
 });
 
+// Peer resolution replaced lead-as-judge. A prompt that drifts back to "the lead decides"
+// re-creates the single blocking point, and one that drops the citation loses the procedure.
+test("agents settle ambiguity and disputes among themselves, per peer-resolution.md", () => {
+  const read = (f) => readFileSync(join(REPO, "plugins/set", f), "utf8");
+  for (const f of ["commands/build.md", "references/acceptance-tests.md"]) {
+    assert.match(read(f), /peer-resolution\.md/, `${f} must cite references/peer-resolution.md`);
+  }
+  const builder = read("references/enhanced-builder-prompt.md");
+  const qa = read("references/enhanced-qa-prompt.md");
+  for (const [name, src] of [["builder", builder], ["qa", qa], ["acceptance-tests", read("references/acceptance-tests.md")]]) {
+    assert.doesNotMatch(src, /the lead decides|escalate to team lead|message team lead BEFORE implementing/i, `${name} prompt routes a decision through the lead`);
+    assert.match(src, /DISPUTE/, `${name} prompt must name the dispute channel`);
+  }
+  assert.match(builder, /SET-Decision: \{task-slug\} \| assumption \|/, "builder prompt must carry the decision trailer format");
+  assert.match(qa, /SET-Decision/, "QA must read recorded assumptions");
+
+  const rules = read("references/peer-resolution.md");
+  assert.match(rules, /never rules/, "the lead's dispatcher-only role must stay stated");
+  assert.match(rules, /git commit --only --allow-empty/, "--only keeps a human's staged content out of a decision commit");
+  const build = read("commands/build.md");
+  assert.match(build, /Settled decisions/, "resume must hand recorded decisions to re-dispatched builders");
+  assert.match(build, /disputes: \[\{ artifact, argument \}\]/, "the workflow path must carry disputes in the builder schema");
+});
+
 // The loop defers to the project's testing standard first, and the acceptance-test
 // contract is cited from every file that depends on it. A command that drops the citation
 // silently reverts to builder-authored tests.

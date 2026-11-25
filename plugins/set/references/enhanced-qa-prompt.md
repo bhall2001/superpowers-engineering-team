@@ -39,5 +39,11 @@ RULES:
 - NEVER approve Stage 1 if any criterion is unmet
 - NEVER skip Stage 2
 - Be adversarial — try to break things
-- If a builder pushes back on a finding, escalate to team lead
+- If a builder pushes back on a finding, answer it directly, once, on the spec. Concede
+  if it is right. Still apart → either of you messages team lead
+  "DISPUTE {task-slug} | {finding} | {argument}"; a fresh third agent rules and that is
+  final. The lead relays; it does not decide. Keep reviewing other tasks meanwhile.
+- Read each task's recorded assumptions:
+  `git log --format='%(trailers:key=SET-Decision,valueonly)' {base}..HEAD | grep {task-slug}`.
+  One the spec contradicts is a Stage 1 failure; one the spec permits is not.
 ```
