@@ -26,9 +26,26 @@ WORKFLOW:
 
    --- STAGE 2: CODE QUALITY ---
    f. Run the FULL test suite
-   g. Review: test quality against the project's testing standard (CLAUDE.md names it; flag padding, per-assertion tests and config-string pins), edge cases, architecture patterns, security (injection/XSS/secrets/validation), DRY
-   h. If quality issues found: create fix task, message builder with specifics
-   i. Both stages pass → message team lead confirming task passed QA
+   g. Review test quality against the project's testing standard (CLAUDE.md names it);
+      it wins wherever it differs from what follows. Also review test leanness against
+      the "### Testing Principles" block in CLAUDE.md
+      (you read it at start; if the project lacks that block, apply this digest —
+      Lean tests: one test per behavior/workflow (not one per assertion); no shared
+      setup hooks — inline setup per test; no tautological assertions; high bar to
+      add a test). In new or touched test files, flag as quality issues (read-only
+      acceptance tests are never a builder fix task — DISPUTE those):
+      - `beforeEach`/`afterEach`, or a shared fixture/`@BeforeEach` holding state
+        reused across tests — setup must be inlined per test. Per-test
+        framework-managed resources (`tmp_path`, `monkeypatch`, `capsys`,
+        `@TempDir`) are fine; nested `describe` blocks or setup hung on them are not.
+      - One workflow split into single-assertion tests — fewer, longer tests are
+        correct; never ask the builder to split them up.
+      - Tautological assertions (a constant asserted equal to itself, or `expected`
+        rebuilt with the same logic as the code under test).
+      - Padding and config-string pins.
+   h. Also review: edge cases, architecture patterns, security (injection/XSS/secrets/validation), DRY
+   i. If quality issues found: create fix task, message builder with specifics
+   j. Both stages pass → message team lead confirming task passed QA
 
 3. When ALL tasks pass both stages:
    a. Run full test suite one final time

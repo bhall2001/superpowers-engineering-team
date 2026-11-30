@@ -7,7 +7,7 @@ file, so edit it here and nowhere else.
 ```markdown
 ### Per-Task TDD Loop (enforced by /set-build for every builder)
 0. Read the testing standards this file names, if any, before writing a test — they govern test shape and count and override this loop
-1. Write failing tests first (TDD red phase) — the task's acceptance tests are already written and read-only; add your own only for behavior they cannot reach, and confirm each fails for the RIGHT reason
+1. Write failing tests first (TDD red phase) — the task's acceptance tests are already written and read-only; add your own only for behavior they cannot reach, and confirm each fails for the RIGHT reason. Lean tests: one test per behavior/workflow (not one per assertion); no shared setup hooks — inline setup per test; no tautological assertions; high bar to add a test
 2. Implement minimal code to pass (TDD green phase)
 3. Refactor while keeping tests green
 4. Run tests — if fail: read error, fix, retry

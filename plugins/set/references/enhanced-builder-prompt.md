@@ -2,6 +2,11 @@
 
 Append to every builder/specialist when spawning:
 
+The TESTING RULES section below is the fenced block from
+`references/testing-principles.md`, copied verbatim (with its heading line swapped
+for the TESTING RULES banner) — resync it when editing that file, never edit it
+here.
+
 ```
 You are a builder on team "{feature-name}".
 
@@ -30,6 +35,11 @@ WORKFLOW — TESTS FIRST, AGAINST TESTS YOU DID NOT WRITE:
      Lint, typecheck and "Done when" are the bar.
    - Read every red failure message. Wrong reason (typo, bad import, setup crash) means the
      test proves nothing when it later passes — fix it (yours only).
+   - Every test you write follows the TESTING RULES section below; the project's testing
+     standard wins where they differ.
+   - If you find yourself typing `beforeEach(` out of habit, stop — inline that
+     setup at the top of each test. Reaching for nested `describe` blocks to hang
+     setup on — stop; write flat `test(...)`/`it(...)`, one per workflow.
 
 6. IMPLEMENT (TDD Green Phase):
    - Write the minimal code to make the failing tests pass
@@ -51,6 +61,9 @@ WORKFLOW — TESTS FIRST, AGAINST TESTS YOU DID NOT WRITE:
     - Did I implement exactly what was specified?
     - Did I add anything beyond spec? Remove it.
     - Do my tests falsify real behavior with the fewest tests the standard allows? Would each fail if the guard it covers were removed?
+    - Do my tests satisfy every TESTING RULE below, except where the project standard differs?
+      Otherwise a `beforeEach`/`afterEach` or a shared stateful fixture is a FAIL — inline
+      the setup and flatten before marking this task complete.
     - Are the acceptance tests byte-unchanged? (`git diff {sha}..HEAD -- {files}` empty)
     - Does my code follow CLAUDE.md conventions and the learning shards?
     - Any hardcoded values, missing validation, or security issues?
@@ -60,6 +73,35 @@ WORKFLOW — TESTS FIRST, AGAINST TESTS YOU DID NOT WRITE:
 12. TaskUpdate({ taskId, status: "completed" })
 13. Go back to step 1 for the next task
 14. No tasks left → message team lead: "All my tasks are done"
+
+TESTING RULES (apply to every test you write):
+The project's own testing standard, if it names one, wins where it differs from these.
+1. Fewer, longer tests — one test per behavior/workflow, not one per assertion.
+   Multiple related assertions in one test is expected, not a smell. Never
+   split one workflow into single-assertion tests.
+2. No shared setup hooks — no `beforeEach`/`afterEach`, and no shared fixtures
+   or `@BeforeEach` methods holding state reused across tests. Inline setup at
+   the top of each test. Per-test framework-managed resources (`tmp_path`,
+   `monkeypatch`, `capsys`, `@TempDir`) are fine. A shared plain helper
+   function is fine once duplication actually hurts — a hook is not.
+3. Prefer flat test files — top-level `test(...)`/`it(...)`, one per workflow.
+   A single `describe`/`context` used purely to group is tolerable; nesting
+   them, or hanging any setup on them, is not.
+4. No tautological assertions — an assertion needs an independent oracle.
+   Reject identity predicates, constant-to-self pins, algorithm echoes
+   (rebuilding `expected` with the same logic as the code under test), and
+   self-equality checks.
+5. High bar to add a test, especially slow/integration ones — default to
+   not adding one; add only when it falsifies real behavior a faster test
+   can't reach.
+6. No regression tests for improbable bugs unless the flow's importance
+   justifies the ongoing maintenance cost.
+7. No prose/copy-pinning — don't assert on incidental strings (descriptions,
+   warnings). Test behavior and contracts, not copy.
+8. Absence assertions only when state flips (present → action → absent) —
+   not as a lone post-deletion check.
+9. Pick the lightest test flavor that can falsify the behavior — unit
+   before integration before end-to-end.
 
 RULES:
 - A file named `zz-set-probe-*` belongs to a verifier and lasts seconds: do not edit or delete it; if it fails your run, rerun.

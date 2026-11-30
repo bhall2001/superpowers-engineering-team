@@ -103,14 +103,41 @@ cd {worktree-dir}/{feature-name}
 ```
 
 ### 1d: Run project setup
+
+Prefer the setup command from CLAUDE.md "Build Commands" if one is recorded — it
+was detected against this project and beats the guesses below. Otherwise run only
+the branches whose manifest exists:
+
 ```bash
-if [ -f package.json ]; then npm install || pnpm install || yarn install; fi
-if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-if [ -f pyproject.toml ]; then poetry install || uv sync; fi
-if [ -f go.mod ]; then go mod download; fi
-if [ -f Cargo.toml ]; then cargo build; fi
+# JS/TS — lockfile picks the manager (bun.lockb is the pre-1.2 binary lockfile)
+if [ -f pnpm-lock.yaml ]; then pnpm install
+elif [ -f yarn.lock ]; then yarn install
+elif [ -f bun.lock ] || [ -f bun.lockb ]; then bun install
+elif [ -f package.json ]; then npm install; fi
+
+# Python — lockfile first; requirements.txt beats a bare pyproject.toml, which is
+# often tool config only and would silently block the real dependency install
+if [ -f uv.lock ]; then uv sync
+elif [ -f poetry.lock ]; then poetry install
+elif [ -f Pipfile.lock ]; then pipenv install --dev
+elif [ -f requirements.txt ]; then pip install -r requirements.txt
+elif [ -f pyproject.toml ]; then pip install -e ".[dev]" || pip install -e .; fi
+
+# multi-name probes use ||: `ls a b` fails when either name is missing
+if [ -f composer.json ]; then composer install; fi                  # PHP
+if ls *.sln >/dev/null 2>&1 || ls *.csproj >/dev/null 2>&1; then dotnet restore; fi  # .NET
+if [ -f Gemfile ]; then bundle install; fi                          # Ruby
+if [ -f go.mod ]; then go mod download; fi                          # Go
+if [ -f Cargo.toml ]; then cargo fetch; fi                          # Rust
+if [ -f mix.exs ]; then mix deps.get; fi                            # Elixir
+if [ -f pubspec.yaml ]; then dart pub get || flutter pub get; fi    # Dart
+if [ -f pom.xml ]; then mvn -q dependency:go-offline; fi            # Maven
+if [ -f build.gradle ] || [ -f build.gradle.kts ]; then ./gradlew dependencies --quiet || gradle dependencies --quiet; fi
 ```
-Use the package manager from CLAUDE.md if specified.
+
+A manifest nested under `src/`, `backend/`, or a monorepo package dir needs the same
+setup run in **that** directory. If no branch fires, do not treat it as an error —
+some projects have no dependency step. Record what ran and move on.
 
 ### 1e: Verify clean baseline
 Run the test suite from CLAUDE.md "Build Commands".
@@ -209,6 +236,16 @@ The bar EVERY task must clear before the execution path folds its output back:
 - **Recorded decisions:** every `SET-Decision` trailer naming the task is read and judged against the spec (`references/peer-resolution.md`). An assumption the spec contradicts is a `failing_criteria` entry; one it permits is not. A binding ruling is not re-judged.
 - **Quality gates:** lint and typecheck commands from CLAUDE.md "Build Commands" pass clean.
 - **Self-review:** every item in the task's Self-Review Checklist is satisfied.
+- **Test leanness** (digest of `references/testing-principles.md` — resync when
+  editing that file): Lean tests: one test per behavior/workflow (not one per
+  assertion); no shared setup hooks — inline setup per test; no tautological
+  assertions; high bar to add a test. In new or touched test files, flag
+  `beforeEach`/`afterEach` or shared stateful fixtures (per-test framework-managed
+  resources like `tmp_path`/`monkeypatch` are fine), workflows split into
+  single-assertion tests, and tautological assertions. The project's testing standard
+  wins where it differs. This is advisory, not a
+  blocking gate — record findings in the verdict's `notes` field. Never add a new
+  verdict field for this.
 
 ### A5: Define the escalation policy
 What the execution path does when a task can't meet the bar after its own revise loop: stop that task, record the specific failing criterion + what was tried, and return it as a **failed task** in the report (do NOT fold partial/failing work back as if it passed). Other independent tasks continue.
@@ -552,7 +589,7 @@ request shutdown, and report the blocker to the user.
 Invoke the **`Workflow` tool** with a script that executes the brief. The script must:
 
 1. **Respect the dependency graph.** Tasks with no `Blocked by` run in parallel; dependent tasks wait. Use `pipeline()` / `parallel()` honoring each task's `Blocked by`.
-2. **Spawn one builder `agent()` per task**, passing `agentType` = the task's `Specialist` (omit / generic builder when "generic"). Inject the task's Phase-A context bundle — including the Phase B0 acceptance tests block — as the prompt. Instruct the builder to run the TDD loop against those read-only tests (red → green → refactor → lint → typecheck → self-review) and commit when its work is coherent — **not** one forced commit per task, since you also take checkpoint commits and the two would split or duplicate each other.
+2. **Spawn one builder `agent()` per task**, passing `agentType` = the task's `Specialist` (omit / generic builder when "generic"). The prompt must carry the task's Phase-A context bundle — including the Phase B0 acceptance tests block — **plus** the TESTING RULES and RULES sections from `references/enhanced-builder-prompt.md`, inlined as literal text — a workflow agent cannot dereference a file path, and it has no TaskList/SendMessage, so the team-workflow steps (claim/report/message-lead) are the only parts that don't apply. Instruct the builder to run the TDD loop against those read-only tests (red → green → refactor → lint → typecheck → self-review) and commit when its work is coherent — **not** one forced commit per task, since you also take checkpoint commits and the two would split or duplicate each other.
 3. **Verify each output against the rubric before folding back**, using a verifier `agent({schema})` so each task returns a validated structured verdict, e.g.:
    ```
    { task: string, passed: boolean, tdd_followed: boolean, spec_compliant: boolean,
