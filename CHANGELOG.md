@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.6.1] — Lean testing principles
+
+### Added
+- **SET now has default testing rules.** `references/testing-principles.md` (shipped via `install.sh`): one test per behavior/workflow, no shared setup hooks, no tautological assertions, a high bar to add a test. They reach the project's `CLAUDE.md`, specialist scaffolds, the plan template, the builder and QA prompts, and the verifier rubric. Verifier findings on leanness are advisory (`notes`); the verdict schema is unchanged.
+- **More ecosystems.** `/set-init` detection and `/set-build` setup now cover PHP, .NET, Ruby, Java/Kotlin, Swift, Dart, Elixir, C/C++ and R, with lockfile-aware JS and Python resolution.
+
+### Changed
+- **The project's own testing standard wins** where it differs from these rules.
+- **QA disputes, rather than assigns, leanness problems in acceptance tests**, which builders cannot edit.
+
+### Notes
+- `/set-update` offers to insert or resync the `### Testing Principles` and TDD loop blocks, with a diff and confirmation.
+
 ## [1.6.0] — Tests authored independently, not by ritual
 
 ### Changed
