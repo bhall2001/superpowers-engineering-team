@@ -23,6 +23,7 @@ Digest line:
 
 ```markdown
 ### Testing Principles (enforced by /set-build for every builder)
+The project's own testing standard, if it names one, wins where it differs from these.
 1. Fewer, longer tests — one test per behavior/workflow, not one per assertion.
    Multiple related assertions in one test is expected, not a smell. Never
    split one workflow into single-assertion tests.

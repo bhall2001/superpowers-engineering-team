@@ -11,6 +11,8 @@ Detects your tech stack, scaffolds domain specialist agents, augments `CLAUDE.md
 - `.claude/plans/` — where task plans are stored
 - `docs/superpowers/specs/` — where design specs are saved
 
+**Ownership line:** The `CLAUDE.md` block tells every agent "This codebase is yours: what it's for and how it's built are your call, and you'll keep building on it." (scoped: inside a cycle, the approved spec and acceptance tests are already decided). On by default. Working in a repo that isn't yours? Add `SET: no-ownership` to `CLAUDE.md` and SET will neither write nor re-offer it. `/set-update` offers the line to projects initialized before it existed.
+
 **Safety:** Never overwrites existing files. Shows proposed changes and asks for confirmation.
 
 ---
@@ -35,7 +37,7 @@ Reads the latest design spec and transposes it into a parallelizable task plan o
 
 **Each task in the plan includes:**
 - Acceptance criteria ("Done when...")
-- TDD steps (specific tests to write first)
+- Acceptance workflows (the caller-observable behavior a separate agent turns into failing tests first)
 - Self-review checklist
 - Specialist tag (which agent should handle it)
 - Dependency links (blockedBy)
@@ -68,10 +70,10 @@ Creates a `feat/{feature-name}` branch in an isolated worktree. Runs project set
 Precedence: CLI flag > CLAUDE.md > default (enabled). In no-worktree mode, project setup and baseline tests still run, but on the current branch with no `cd`.
 
 ### Step 2–4: Parallel Build and Verify
-Spawns one builder teammate per task, each routed by the task's specialist (matched from `.claude/agents/`). Each builder runs the per-task TDD loop. A dedicated verifier teammate — one that did not write the code — then checks each task against a rubric before it folds back. SET no longer hand-rolls retry or escalation mechanics: the team runs a verify-and-revise loop until each task meets the bar.
+Spawns one builder teammate per task, each routed by the task's specialist (matched from `.claude/agents/`). A separate test author first writes each task's acceptance tests, which the builder cannot edit. Each builder then runs the per-task TDD loop against them. A dedicated verifier teammate — one that did not write the code — then checks each task against a rubric before it folds back. SET no longer hand-rolls retry or escalation mechanics: the team runs a verify-and-revise loop until each task meets the bar.
 
 **Per-task TDD loop:**
-1. Write failing tests first
+1. Acceptance tests are already written (read-only); run them red, add your own only for what they cannot reach
 2. Implement minimal code to pass
 3. Refactor while keeping green
 4. Lint → typecheck → self-review
@@ -79,8 +81,10 @@ Spawns one builder teammate per task, each routed by the task's specialist (matc
 
 **Per-task verification rubric:**
 - Spec compliance (every acceptance criterion verified independently)
-- TDD discipline (failing test first, then green)
+- Acceptance tests present, red for the right reason, green, and unmodified; throwaway probe tests (added and removed, never committed)
 - Lint and typecheck clean
+
+**Agents decide among themselves.** No agent stops to ask the lead or you what a criterion means. A builder facing ambiguity picks the reading closest to the spec and records it as a `SET-Decision:` commit trailer; the verifier judges that assumption against the spec. A builder that believes an acceptance test or a finding is wrong files a dispute: a fresh agent in the disputed role answers, and a deadlock goes to a third fresh agent whose ruling is binding. The lead only spawns and relays. A builder never edits an acceptance test under any outcome. Every recorded decision is listed at the build gate and carried into `/set-review`, and survives `--resume`.
 
 ### Wrap Up
 Folds completed tasks back, reports worktree location, and suggests `/set-review`.

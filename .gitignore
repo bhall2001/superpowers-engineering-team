@@ -13,3 +13,9 @@ docs/superpowers/*
 
 # Marp render output (regenerate with marp-cli)
 docs/*.html
+
+.DS_Store
+
+.serena/project.yml
+
+.claude/plans/
