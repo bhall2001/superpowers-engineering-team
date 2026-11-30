@@ -46,6 +46,25 @@ If present, propose replacing **that heading and its numbered list** (steps 1–
 
 Show the user a diff of the old block vs. the new block. Apply only on confirmation.
 
+**Then resync both SET blocks against their source files.** These blocks evolve
+between SET versions, so presence is not enough — content must match. For each:
+
+- `### Per-Task TDD Loop` — if the heading exists but the block's content differs
+  from the fenced block in `references/tdd-loop.md`, propose replacing it with the
+  current version (diff, confirm). If the heading is absent and the Ralph marker
+  did not fire either, propose inserting the block under the `## SET Workflow`
+  heading — or at the end of `CLAUDE.md` if that heading is absent too.
+- `### Testing Principles` — same rule against `references/testing-principles.md`:
+  absent → propose inserting it immediately after the `### Per-Task TDD Loop`
+  block (or after `## SET Workflow`, or at end of file, in that order of
+  preference); present but differing → propose replacing it with the current
+  version.
+
+A user who customized a block declines at the confirmation prompt — that is the
+supported way to keep local edits, and a decline is final for this run. Never
+rewrite either block without showing the diff and getting confirmation. Report
+each block's outcome (inserted / resynced / already current / declined) in Step 1d.
+
 #### 1b: Migrate agent scaffolds in `.claude/agents/*.md`
 
 For each file, check the opening line for the stale phrase `specialist on a SET Agent Team`. If found, propose replacing **only** that phrase:
@@ -80,6 +99,21 @@ Do **not** reformat or rewrite anything the user customized — touch only the k
 **Undecipherable/heavily-customized file** (no derivable domain or model): still inject `name:` (stem), `description: SET specialist (review & refine)`, `model: sonnet`, `tools: [Read, Edit, Write, Bash, Grep, Glob]`; leave the body untouched; and **flag the file in the 1d report** for the user to review and refine.
 
 This normalization is **idempotent** and follows the same rule as the rest of Step 1: show each proposed per-file diff and apply only on confirmation.
+
+**Then add the lean-testing convention** (projects initialized before SET carried
+testing principles). For each `.claude/agents/*.md` with a `## Conventions` section
+that does not already contain a line starting `- Lean tests:`, propose appending
+this bullet (the digest line from `references/testing-principles.md` — quote it
+from there, verbatim):
+
+- Lean tests: one test per behavior/workflow (not one per assertion); no shared
+  setup hooks — inline setup per test; no tautological assertions; high bar to
+  add a test.
+
+A file with no `## Conventions` section gets skipped and noted in the 1d report —
+adding a section to a heavily customized agent is the user's call, not this
+migration's. One bullet appended to an existing section is low-risk; still show
+the per-file diff and apply only on confirmation.
 
 #### 1c: Verify learning shards are committable
 
@@ -152,7 +186,7 @@ Print nothing when neither artifact was present.
 
 #### 1d: Report migration result
 
-List exactly what was migrated (CLAUDE.md block: yes/no; which agent files had stale-phrase edits; which agent files had frontmatter added, `name:` fixed, or were flagged for review; shard trackability: already trackable / `.gitignore` fixed / still ignored by choice; stale Serena bookkeeping: removed / already absent) or confirm the project was already current. Note that plans, specs, shards, and taxonomy need no migration — they are format-compatible with 1.0.
+List exactly what was migrated (CLAUDE.md TDD-loop block: inserted / resynced / already current / declined; CLAUDE.md Testing Principles block: same four outcomes; which agent files had stale-phrase edits; which agent files had frontmatter added, `name:` fixed, or were flagged for review; which agent files got the lean-testing Conventions bullet, and which were skipped for having no Conventions section; shard trackability: already trackable / `.gitignore` fixed / still ignored by choice; stale Serena bookkeeping: removed / already absent) or confirm the project was already current. Note that plans, specs, shards, and taxonomy need no migration — they are format-compatible with 1.0.
 
 If shards were just made trackable, say so plainly: the learnings are now visible to `git status` and committing them is the user's call.
 
