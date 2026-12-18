@@ -59,7 +59,7 @@ test("the installer deletes a retired reference file and leaves current ones", (
   }
 });
 
-test("/set-update's scan flags test-first and test-mandate wording and spares the build loop", () => {
+test("/set-update's scan flags test-first and test-mandate wording, spares the build loop, and honors not-a-conflict", () => {
   const block = UPDATE.slice(UPDATE.indexOf(SCAN_START), UPDATE.indexOf(SCAN_END));
   const cmd = block.match(/```bash\n([\s\S]*?)\n```/)[1];
   const dir = mkdtempSync(join(tmpdir(), "set-scan-"));
@@ -89,14 +89,18 @@ test("/set-update's scan flags test-first and test-mandate wording and spares th
         "- Add a test for a new component only when the testing principles call for one.",
       ].join("\n"),
     );
-    let out = "";
-    try {
-      out = execFileSync("bash", ["-c", cmd], { cwd: dir, encoding: "utf8" });
-    } catch (e) {
-      out = e.stdout;
-    }
-    const hits = out.trim().split("\n").filter(Boolean).map((l) => l.split(":").slice(0, 2).join(":"));
-    assert.deepEqual(hits.sort(), [2, 4, 5, 6, 7].map((n) => `.claude/agents/builder.md:${n}`));
+    const scan = () =>
+      execFileSync("bash", ["-c", cmd], { cwd: dir, encoding: "utf8" })
+        .trim()
+        .split("\n")
+        .filter(Boolean)
+        .map((l) => l.split(":").slice(0, 2).join(":"));
+    assert.deepEqual(scan(), [2, 4, 5, 6, 7].map((n) => `.claude/agents/builder.md:${n}`));
+
+    mkdirSync(join(dir, ".claude/set"));
+    const line4 = readFileSync(join(dir, ".claude/agents/builder.md"), "utf8").split("\n")[3];
+    writeFileSync(join(dir, ".claude/set/agent-scan-ignore.txt"), `.claude/agents/builder.md:${line4}\n`);
+    assert.deepEqual(scan(), [2, 5, 6, 7].map((n) => `.claude/agents/builder.md:${n}`));
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

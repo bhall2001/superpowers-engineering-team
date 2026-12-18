@@ -17,9 +17,15 @@
   component MUST have a test", "Always test:"), proposes a per-file rewrite of
   instruction text, and lists each matching dated learning for the user to retire, keep, or
   edit. The 1d report names every agent file still conflicting with the build loop.
+- **False positives can be dismissed for good.** Each hit can be marked "not a conflict";
+  the line is recorded in `.claude/set/agent-scan-ignore.txt` and later runs skip it until
+  its text changes.
 - **The lean-tests bullet no longer needs an exact `## Conventions` heading.** Without one,
-  `/set-update` offers the closest standards, quality, or testing section, else a new
-  `## Conventions` section, instead of skipping the file.
+  `/set-update` places it by a fixed order: `## Conventions`, then a testing conventions or
+  requirements heading, then a standards or quality section, else a new `## Conventions`
+  section. Within a section that has `###` subsections it goes under a testing subsection
+  or a new `### Testing` one, never at the end of an unrelated list. Agents that only
+  coordinate, plan, or own design are skipped by default.
 
 ## [1.7.0] — No test-first process; "no new tests needed" by default
 
