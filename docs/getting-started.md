@@ -103,4 +103,4 @@ Updates `CLAUDE.md` with project-level learnings and evolves specialist agent de
 /set-update
 ```
 
-Updates SET and Superpowers to the latest versions, and migrates project files from earlier SET versions.
+Updates SET and Superpowers to the latest versions, and migrates project files from earlier SET versions. From 1.7.1 on, one run applies the new version's migrations too. Coming from 1.7.0 or earlier, run it a second time when it says "Run /set-update once more".

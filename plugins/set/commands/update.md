@@ -8,7 +8,7 @@ Update SET and both prerequisite plugins to the latest versions.
 
 ## Process
 
-> **Order matters.** Migration (Step 1) runs **before** the installer re-run (Step 2). This command's migration logic operates on project files using the version of this command currently on disk; re-running the installer first would overwrite this command mid-run (and, when testing an unreleased branch, silently revert it to `main`). Migrate first, then reinstall.
+> **Order matters.** Migration (Step 1) runs **before** the installer re-run (Step 2). This command's migration logic operates on project files using the version of this command currently on disk; re-running the installer first would overwrite this command mid-run (and, when testing an unreleased branch, silently revert it to `main`). Migrate first, then reinstall; if the reinstall changed the version, Step 4c applies the new version's migrations in the same run.
 
 ### 1. Migrate this project from pre-1.0 SET (if needed)
 
@@ -439,11 +439,11 @@ main-session carve-out is verified for in-process `Agent` spawns (default `/set-
 and not yet for workflow agents or separate-process (tmux) teammates — say so if the user
 relies on either.
 
-### 4c. Warn if the command files changed under you
+### 4c. Finish the upgrade with the new command
 
 The `/set-update` you are executing right now was loaded **before** Step 2 swapped the
-files. If the installer changed the version, any migration or registration this version
-adds did not run — the old command did not know about it. Compare:
+files. If the installer changed the version, any migration or registration the new version
+adds has not run yet, because this older command does not know about it. Compare:
 
 ```bash
 # Replace {before} with the value Step 2 printed — literally, not as a shell variable
@@ -453,21 +453,36 @@ SET_VERSION_AFTER="$(head -n1 ~/.claude/commands/.set-version 2>/dev/null || ech
 ```
 
 If Step 2 did not run at all (container case) or you lost the value, treat it as
-`same-version` — never print the warning on a guess; a false alarm on every run trains
-the user to ignore it. This comparison reads only files on disk, so it still applies when
-the **user** ran the installer via `!`: run it normally there, since that is exactly the
-path where the commands most likely changed under you.
+`same-version` and print nothing — never act on a guess. This comparison reads only files
+on disk, so it still applies when the **user** ran the installer via `!`: run it normally
+there, since that is exactly the path where the commands most likely changed under you.
 
-If it printed `same-version`, print nothing — a clean exit is the signal the user is done.
-If it printed `CHANGED`, print this, listing **by name** only the items whose check below
-still fails (nothing pending → still print the first paragraph, since a newer command may
-carry work this one cannot see):
+**`same-version`** → nothing to do; go to Step 5.
+
+**`CHANGED`** → finish the upgrade in this run instead of asking for a second one:
+
+1. Tell the user in one line: `SET was upgraded during this run ({before} → {after}).
+   Applying the new version's project migrations now.`
+2. Read `~/.claude/commands/set-update.md` in full with the Read tool. This is the file the
+   installer just wrote: the same command a second `/set-update` would load.
+3. Run that file's project steps on this project: its Step 1 with every sub-step, and its
+   hook-registration step (4b in this version). Skip its installer, plugin-update and
+   verification steps — they already ran — and skip its own 4c, so this does not loop.
+   Every rule in Step 1 still holds: show each diff and apply only on confirmation. Step 1
+   is idempotent, so anything this run already migrated reports as current.
+4. Fold what it changed into this run's Step 5 report, under "Migrated by {after}".
+
+Fall back to asking for a second run only when step 2 or 3 cannot complete: the file is
+missing or unreadable, its heading is not `# SET Update`, or the user stops part-way. Then
+print this, listing **by name** only the items whose check below still fails (nothing
+pending → still print the first paragraph, since the newer command may carry work this one
+cannot see):
 
 ```
-⚠  SET was upgraded during this run ({before} → {after}).
+⚠  SET was upgraded during this run ({before} → {after}), but the new
+version's migrations could not be applied in this run.
 
-The migration steps for this version did not run — you were executing the
-previous /set-update. Run /set-update once more to complete the upgrade.
+Run /set-update once more to finish the upgrade.
 
 Pending for this project:
   - Register SET enforcement hooks in .claude/settings.json (set-deny-push.sh,
@@ -476,7 +491,7 @@ Pending for this project:
                                       ← when either artifact from Step 1c-bis is still present
 ```
 
-Self-clearing: on the second run the versions match and nothing prints.
+Self-clearing: on the next run the versions match and nothing prints.
 
 ### 5. Report
 
@@ -555,4 +570,4 @@ Then tell the user:
 - Whether learning shards are trackable by git, and if not, that learnings are being lost
 - Whether the enforcement hooks are registered in this project's `.claude/settings.json`
   (Step 4b), and that they take effect next session
-- The Step 4c warning verbatim, if it fired
+- What the new version's migrations changed (Step 4c), or the Step 4c warning verbatim if it fired

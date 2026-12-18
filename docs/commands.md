@@ -161,6 +161,12 @@ curl -sL https://raw.githubusercontent.com/bhall2001/superpowers-engineering-tea
 
 Run periodically to get improvements and bug fixes.
 
+**One run is enough from 1.7.1 on.** If the installer brings in a newer version,
+`/set-update` reads the newly installed command and applies its project migrations in the
+same run. Upgrading **from 1.7.0 or earlier** still takes two runs, because the older
+command does not have that step. It ends with "Run /set-update once more"; do that once.
+If a later run ever prints that line, run it again too.
+
 ---
 
 ## Switches

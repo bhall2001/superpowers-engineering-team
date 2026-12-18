@@ -1,6 +1,13 @@
 # Changelog
 
-## [1.7.1] — `/set-update` retires test-first wording in agent files
+## [1.7.1] — `/set-update` retires test-first wording in agent files; one run is enough
+
+### Changed
+- **One `/set-update` run finishes the upgrade.** When the installer brings in a newer
+  version, `/set-update` now reads the newly installed command and runs its project
+  migrations in the same run, instead of asking for a second run. It still asks for a
+  second run if the new command cannot be read or you stop part-way. Upgrading from 1.7.0
+  or earlier still takes two runs, since the older command lacks this step.
 
 ### Fixed
 - **`/set-update` now migrates agent files to the build loop.** 1.7.0 replaced the loop in

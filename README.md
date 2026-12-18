@@ -101,7 +101,7 @@ The registered command path is the literal `$HOME/.claude/set/hooks/…`, so the
 
 Both hooks fail **closed** on their own errors (missing `jq`, unparseable payload). The push gate is a heuristic over the command string, not a sandbox: `eval`, `$var` expansion, git aliases and scripts on disk are out of scope, and the "your own session may push" carve-out is verified for in-process `Agent` spawns (the default `/set-build`), not yet for workflow agents or separate-process (tmux) teammates.
 
-**Upgrading from 1.4.x or earlier:** run `/set-update` twice — the first run fetches the new command files, the second registers the hooks and removes stale bookkeeping.
+**Running `/set-update` twice:** needed only when upgrading from 1.7.0 or earlier. The first run fetches the new command files and says "Run /set-update once more"; the second applies the new migrations (hook registration, stale bookkeeping, agent-file cleanup). From 1.7.1 on, one run does both.
 
 ## Upgrading from a pre-1.0 install
 
