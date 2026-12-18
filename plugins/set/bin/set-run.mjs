@@ -15,6 +15,7 @@
 //
 // Every command prints JSON on stdout. Errors print JSON on stderr and exit non-zero.
 
+import "./quiet-sqlite-warning.mjs";
 import { mkdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
