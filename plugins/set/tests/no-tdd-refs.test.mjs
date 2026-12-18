@@ -22,11 +22,21 @@ function shippedFiles() {
   return out;
 }
 
+const SCAN_START = "<!-- >>> legacy-test-first-scan -->";
+const SCAN_END = "<!-- <<< legacy-test-first-scan -->";
+const UPDATE = readFileSync(join(REPO, "plugins/set/commands/update.md"), "utf8");
+
+// update.md's migration scan must name the wording it retires.
+function withoutScanBlock(text) {
+  const i = text.indexOf(SCAN_START);
+  return i < 0 ? text : text.slice(0, i) + text.slice(text.indexOf(SCAN_END));
+}
+
 test("no shipped file mentions TDD", () => {
   const installOutsideRetired =
     INSTALL.slice(0, INSTALL.indexOf(RETIRED_START)) + INSTALL.slice(INSTALL.indexOf(RETIRED_END));
   const offenders = [
-    ...shippedFiles().map((f) => [f.replace(REPO, ""), readFileSync(f, "utf8")]),
+    ...shippedFiles().map((f) => [f.replace(REPO, ""), withoutScanBlock(readFileSync(f, "utf8"))]),
     ["install.sh", installOutsideRetired],
   ]
     .map(([f, text]) => [f, text.split("\n").filter((l) => /tdd/i.test(l)).length])
@@ -44,6 +54,45 @@ test("the installer deletes a retired reference file and leaves current ones", (
     execFileSync("bash", ["-euo", "pipefail", "-c", block], { env: { ...process.env, COMMANDS_DIR: dir } });
     assert.equal(existsSync(join(dir, "references", "tdd-loop.md")), false);
     assert.equal(readFileSync(join(dir, "references", "build-loop.md"), "utf8"), "current loop");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("/set-update's test-first scan flags legacy agent wording and spares the build loop", () => {
+  const block = UPDATE.slice(UPDATE.indexOf(SCAN_START), UPDATE.indexOf(SCAN_END));
+  const cmd = block.match(/```bash\n([\s\S]*?)\n```/)[1];
+  const dir = mkdtempSync(join(tmpdir(), "set-scan-"));
+  try {
+    mkdirSync(join(dir, ".claude/agents"), { recursive: true });
+    writeFileSync(
+      join(dir, ".claude/agents/builder.md"),
+      [
+        "---",
+        "description: Follows TDD and project DRY/type-safety conventions.",
+        "---",
+        "- [2026-03-01] Writing implementation before its failing test. Run and paste the red output before writing code.",
+        "- [2026-04-02] Write the failing test before the code, and run it; mutations do not replace it.",
+      ].join("\n"),
+    );
+    writeFileSync(
+      join(dir, ".claude/agents/current.md"),
+      [
+        "---",
+        "description: Follows the SET build loop and project conventions.",
+        "---",
+        "Run existing tests before editing. Add a test only where the testing principles call for one.",
+        "A failing test means fix the code, not the assertion.",
+      ].join("\n"),
+    );
+    let out = "";
+    try {
+      out = execFileSync("bash", ["-c", cmd], { cwd: dir, encoding: "utf8" });
+    } catch (e) {
+      out = e.stdout;
+    }
+    const hits = out.trim().split("\n").filter(Boolean).map((l) => l.split(":").slice(0, 2).join(":"));
+    assert.deepEqual(hits, [".claude/agents/builder.md:2", ".claude/agents/builder.md:4", ".claude/agents/builder.md:5"]);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

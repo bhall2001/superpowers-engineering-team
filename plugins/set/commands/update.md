@@ -144,10 +144,48 @@ bullet):
   the digest → propose replacing that bullet only. Pre-1.7.0 bullets end
   "high bar to add a test."
 
-A file with no `## Conventions` section gets skipped and noted in the 1d report —
-adding a section to a heavily customized agent is the user's call, not this
-migration's. One bullet appended to an existing section is low-risk; still show
-the per-file diff and apply only on confirmation.
+A file with no `## Conventions` section still gets the bullet, placed by the first
+match:
+
+1. A `##` heading whose text contains `convention`, `standard`, `quality` or `test`
+   (case-insensitive; e.g. `## Engineering Standards`, `## Code Quality`,
+   `## Testing Requirements`) → append the bullet to the end of that section. If
+   several match, prefer one containing `test`.
+2. None → propose a new `## Conventions` section holding only the bullet, at the end
+   of the body but above any learnings or notes heading.
+
+Show the proposed placement in the per-file diff; the user may pick a different
+section or decline. Apply only on confirmation. Record each file as appended,
+resynced, placed under `<heading>`, given a new section, or declined.
+
+**Then retire test-first instructions.** SET no longer has a test-first process (see
+`references/build-loop.md`), but agent files written for older versions still tell
+the agent to write a failing test before the code, which contradicts the build loop.
+Scan every `.claude/agents/*.md`, frontmatter included, for:
+
+<!-- >>> legacy-test-first-scan -->
+```bash
+grep -niE '\btdd\b|test[- ]driven|test[- ]first|red[ /-]green|red phase|green phase|failing test (first|before)|(before|first)[^.]*failing test|red output' .claude/agents/*.md
+```
+<!-- <<< legacy-test-first-scan -->
+
+Sort each hit:
+
+- **Instruction text** (the `description:` value or any line outside a learnings or
+  notes heading) → propose a per-file rewrite that keeps the line's other content and
+  drops only the test-first part: a description that says the agent follows the old
+  loop now says it follows the SET build loop, and its other conventions stay. A line
+  that is only a test-first instruction is removed. Show the diff; apply only on
+  confirmation.
+- **Dated learning** (an entry under a learnings or notes heading, usually starting
+  `[YYYY-MM-DD]`) → never rewrite it here. List it for the user with file, line and
+  the entry's first line, and ask per entry: **retire** (delete the entry), **keep**
+  (leave it; it stays in the 1d report as a conflict), or **edit** (the user supplies
+  the new wording). Apply only what they choose.
+
+Run the grep again after applying. Every remaining hit goes in the 1d report under
+"agent files still conflicting with the build loop", with the user's reason when
+they chose keep.
 
 #### 1c: Verify learning shards are committable
 
@@ -220,7 +258,7 @@ Print nothing when neither artifact was present.
 
 #### 1d: Report migration result
 
-List exactly what was migrated (CLAUDE.md build-loop block: inserted / resynced / replaced legacy loop / already current / declined; CLAUDE.md Testing Principles block: inserted / resynced / already current / declined; Critical Areas: added / already present / none named; ownership line: added / already present / opted out; which agent files had stale-phrase edits; which agent files had frontmatter added, `name:` fixed, or were flagged for review; which agent files got the lean-testing Conventions bullet added or resynced, and which were skipped for having no Conventions section; shard trackability: already trackable / `.gitignore` fixed / still ignored by choice; stale Serena bookkeeping: removed / already absent) or confirm the project was already current. Note that plans, specs, shards, and taxonomy need no migration — they are format-compatible with 1.0.
+List exactly what was migrated (CLAUDE.md build-loop block: inserted / resynced / replaced legacy loop / already current / declined; CLAUDE.md Testing Principles block: inserted / resynced / already current / declined; Critical Areas: added / already present / none named; ownership line: added / already present / opted out; which agent files had stale-phrase edits; which agent files had frontmatter added, `name:` fixed, or were flagged for review; which agent files got the lean-testing bullet appended, resynced, placed under another heading, or a new Conventions section, and which were declined; which agent files had test-first instructions rewritten, which dated learnings were retired / kept / edited, and **agent files still conflicting with the build loop** (file:line for every hit left by the re-run grep, or "none"); shard trackability: already trackable / `.gitignore` fixed / still ignored by choice; stale Serena bookkeeping: removed / already absent) or confirm the project was already current. Note that plans, specs, shards, and taxonomy need no migration — they are format-compatible with 1.0.
 
 If shards were just made trackable, say so plainly: the learnings are now visible to `git status` and committing them is the user's call.
 
