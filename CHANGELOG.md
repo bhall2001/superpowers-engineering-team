@@ -13,7 +13,8 @@
 - **`/set-update` now migrates agent files to the build loop.** 1.7.0 replaced the loop in
   `CLAUDE.md` but never looked at `.claude/agents/*.md`, so migrated projects kept agents
   (frontmatter descriptions included) telling them to write a failing test before the code.
-  Step 1b now scans every agent file for test-first wording, proposes a per-file rewrite of
+  Step 1b now scans every agent file for test-first wording and for test mandates ("every new
+  component MUST have a test", "Always test:"), proposes a per-file rewrite of
   instruction text, and lists each matching dated learning for the user to retire, keep, or
   edit. The 1d report names every agent file still conflicting with the build loop.
 - **The lean-tests bullet no longer needs an exact `## Conventions` heading.** Without one,

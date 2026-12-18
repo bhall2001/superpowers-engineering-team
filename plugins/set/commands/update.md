@@ -160,12 +160,15 @@ resynced, placed under `<heading>`, given a new section, or declined.
 
 **Then retire test-first instructions.** SET no longer has a test-first process (see
 `references/build-loop.md`), but agent files written for older versions still tell
-the agent to write a failing test before the code, which contradicts the build loop.
-Scan every `.claude/agents/*.md`, frontmatter included, for:
+the agent to write a failing test before the code, or require a test for every change.
+Both contradict the build loop and the `- Lean tests:` bullet ("no new tests needed" is
+the default). Scan every `.claude/agents/*.md`, frontmatter included, for test-first
+wording and for test mandates:
 
 <!-- >>> legacy-test-first-scan -->
 ```bash
 grep -niE '\btdd\b|test[- ]driven|test[- ]first|red[ /-]green|red phase|green phase|failing test (first|before)|(before|first)[^.]*failing test|red output' .claude/agents/*.md
+grep -niE '(every|each|all) (new )?[a-z/ -]{0,30}(must|should|needs to|has to) (have|get|include|ship with|come with) .{0,40}test|always (write |add )?(a )?tests?\b|always test|must (always )?be (unit[- ])?tested|(full|100 ?%) (test )?coverage|tests? (are|is) (always )?required' .claude/agents/*.md
 ```
 <!-- <<< legacy-test-first-scan -->
 
@@ -175,15 +178,17 @@ Sort each hit:
   notes heading) → propose a per-file rewrite that keeps the line's other content and
   drops only the test-first part: a description that says the agent follows the old
   loop now says it follows the SET build loop, and its other conventions stay. A line
-  that is only a test-first instruction is removed. Show the diff; apply only on
-  confirmation.
+  that is only a test-first instruction is removed. A test mandate becomes conditional:
+  "Every new X must have a test" → "Add a test for a new X only when the testing
+  principles call for one"; an "Always test:" heading → "When a test is warranted,
+  prioritize:". Show the diff; apply only on confirmation.
 - **Dated learning** (an entry under a learnings or notes heading, usually starting
   `[YYYY-MM-DD]`) → never rewrite it here. List it for the user with file, line and
   the entry's first line, and ask per entry: **retire** (delete the entry), **keep**
   (leave it; it stays in the 1d report as a conflict), or **edit** (the user supplies
   the new wording). Apply only what they choose.
 
-Run the grep again after applying. Every remaining hit goes in the 1d report under
+Run both greps again after applying. Every remaining hit goes in the 1d report under
 "agent files still conflicting with the build loop", with the user's reason when
 they chose keep.
 

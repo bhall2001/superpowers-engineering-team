@@ -59,7 +59,7 @@ test("the installer deletes a retired reference file and leaves current ones", (
   }
 });
 
-test("/set-update's test-first scan flags legacy agent wording and spares the build loop", () => {
+test("/set-update's scan flags test-first and test-mandate wording and spares the build loop", () => {
   const block = UPDATE.slice(UPDATE.indexOf(SCAN_START), UPDATE.indexOf(SCAN_END));
   const cmd = block.match(/```bash\n([\s\S]*?)\n```/)[1];
   const dir = mkdtempSync(join(tmpdir(), "set-scan-"));
@@ -73,6 +73,8 @@ test("/set-update's test-first scan flags legacy agent wording and spares the bu
         "---",
         "- [2026-03-01] Writing implementation before its failing test. Run and paste the red output before writing code.",
         "- [2026-04-02] Write the failing test before the code, and run it; mutations do not replace it.",
+        "- Every new component MUST have a `__tests__/*.test.tsx` file",
+        "### Always test:",
       ].join("\n"),
     );
     writeFileSync(
@@ -83,6 +85,8 @@ test("/set-update's test-first scan flags legacy agent wording and spares the bu
         "---",
         "Run existing tests before editing. Add a test only where the testing principles call for one.",
         "A failing test means fix the code, not the assertion.",
+        "### When a test is warranted, prioritize:",
+        "- Add a test for a new component only when the testing principles call for one.",
       ].join("\n"),
     );
     let out = "";
@@ -92,7 +96,7 @@ test("/set-update's test-first scan flags legacy agent wording and spares the bu
       out = e.stdout;
     }
     const hits = out.trim().split("\n").filter(Boolean).map((l) => l.split(":").slice(0, 2).join(":"));
-    assert.deepEqual(hits, [".claude/agents/builder.md:2", ".claude/agents/builder.md:4", ".claude/agents/builder.md:5"]);
+    assert.deepEqual(hits.sort(), [2, 4, 5, 6, 7].map((n) => `.claude/agents/builder.md:${n}`));
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
