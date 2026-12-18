@@ -42,23 +42,33 @@ current session keeps failing until it restarts.
 
 Look for the old SET-generated block. The marker is a heading line `### Ralph Loop (All Teammates Follow This)`.
 
-If present, propose replacing **that heading and its numbered list** (steps 1–8, ending with the "message team lead with blocker" line) with the fenced block in `references/tdd-loop.md` — read it from there, verbatim, and leave everything else in `CLAUDE.md` untouched. That file is the single source of truth for the loop; `/set-init` writes the same block into new projects, so a project migrated here matches a project initialized today.
+If present, propose replacing **that heading and its numbered list** (steps 1–8, ending with the "message team lead with blocker" line) with the fenced block in `references/build-loop.md` — read it from there, verbatim, and leave everything else in `CLAUDE.md` untouched. That file is the single source of truth for the loop; `/set-init` writes the same block into new projects, so a project migrated here matches a project initialized today.
 
 Show the user a diff of the old block vs. the new block. Apply only on confirmation.
 
-**Then resync both SET blocks against their source files.** These blocks evolve
+**Then resync the SET blocks against their source files.** These blocks evolve
 between SET versions, so presence is not enough — content must match. For each:
 
-- `### Per-Task TDD Loop` — if the heading exists but the block's content differs
-  from the fenced block in `references/tdd-loop.md`, propose replacing it with the
-  current version (diff, confirm). If the heading is absent and the Ralph marker
-  did not fire either, propose inserting the block under the `## SET Workflow`
+- `### Per-Task Build Loop` — if the heading exists but the block's content differs
+  from the fenced block in `references/build-loop.md`, propose replacing it with the
+  current version (diff, confirm). **Legacy heading:** any other `### Per-Task … Loop`
+  heading (match `^### Per-Task .* Loop`) is the same block from before 1.7.0 — propose replacing that heading and
+  its numbered steps with the current block. If neither heading exists and the Ralph
+  marker did not fire either, propose inserting the block under the `## SET Workflow`
   heading — or at the end of `CLAUDE.md` if that heading is absent too.
 - `### Testing Principles` — same rule against `references/testing-principles.md`:
-  absent → propose inserting it immediately after the `### Per-Task TDD Loop`
+  absent → propose inserting it immediately after the `### Per-Task Build Loop`
   block (or after `## SET Workflow`, or at end of file, in that order of
   preference); present but differing → propose replacing it with the current
-  version.
+  version. The 1.7.0 block is a rewrite, not an append; say so in one line above
+  the diff ("default is now no new tests; adds critical areas, helper-test and
+  test-only-code rules").
+- `### Critical Areas` — project-specific, so it is never resynced. Absent →
+  propose one immediately after `### Testing Principles`, built the way
+  `/set-init` Step 6 builds it: entries proposed from evidence in the repo (auth,
+  billing, migrations, permissions, secrets, backups, publishing — each with its
+  paths), confirmed or edited by the user. If the user names none, write nothing.
+  Present → leave it alone.
 
 A user who customized a block declines at the confirmation prompt — that is the
 supported way to keep local edits, and a decline is final for this run. Never
@@ -81,7 +91,8 @@ else echo NO-SET-BLOCK; fi
   was never initialized; that is `/set-init`'s job.)
 - `MISSING` → propose inserting the fenced block from `references/ownership.md` — read it
   from there, verbatim — inside `## SET Workflow`, immediately before the
-  `### Per-Task TDD Loop` heading (or at the end of the section if that heading is gone).
+  `### Per-Task Build Loop` heading (or a legacy `### Per-Task … Loop` heading; or at the end of
+  the section if neither is present).
   Tell the user the opt-out in one line: "Not your codebase (client repo, upstream)? Say
   so and I'll write `SET: no-ownership` instead." If they opt out, write that line there
   instead, so this step never asks again.
@@ -123,15 +134,15 @@ Do **not** reformat or rewrite anything the user customized — touch only the k
 
 This normalization is **idempotent** and follows the same rule as the rest of Step 1: show each proposed per-file diff and apply only on confirmation.
 
-**Then add the lean-testing convention** (projects initialized before SET carried
-testing principles). For each `.claude/agents/*.md` with a `## Conventions` section
-that does not already contain a line starting `- Lean tests:`, propose appending
-this bullet (the digest line from `references/testing-principles.md` — quote it
-from there, verbatim):
+**Then add or resync the lean-testing convention.** For each `.claude/agents/*.md`
+with a `## Conventions` section, compare it against the digest line in
+`references/testing-principles.md` (quote it from there, verbatim, as a `- Lean tests:`
+bullet):
 
-- Lean tests: one test per behavior/workflow (not one per assertion); no shared
-  setup hooks — inline setup per test; no tautological assertions; high bar to
-  add a test.
+- No line starting `- Lean tests:` → propose appending the bullet.
+- A `- Lean tests:` bullet (with any wrapped continuation lines) that differs from
+  the digest → propose replacing that bullet only. Pre-1.7.0 bullets end
+  "high bar to add a test."
 
 A file with no `## Conventions` section gets skipped and noted in the 1d report —
 adding a section to a heavily customized agent is the user's call, not this
@@ -209,7 +220,7 @@ Print nothing when neither artifact was present.
 
 #### 1d: Report migration result
 
-List exactly what was migrated (CLAUDE.md TDD-loop block: inserted / resynced / already current / declined; CLAUDE.md Testing Principles block: same four outcomes; ownership line: added / already present / opted out; which agent files had stale-phrase edits; which agent files had frontmatter added, `name:` fixed, or were flagged for review; which agent files got the lean-testing Conventions bullet, and which were skipped for having no Conventions section; shard trackability: already trackable / `.gitignore` fixed / still ignored by choice; stale Serena bookkeeping: removed / already absent) or confirm the project was already current. Note that plans, specs, shards, and taxonomy need no migration — they are format-compatible with 1.0.
+List exactly what was migrated (CLAUDE.md build-loop block: inserted / resynced / replaced legacy loop / already current / declined; CLAUDE.md Testing Principles block: inserted / resynced / already current / declined; Critical Areas: added / already present / none named; ownership line: added / already present / opted out; which agent files had stale-phrase edits; which agent files had frontmatter added, `name:` fixed, or were flagged for review; which agent files got the lean-testing Conventions bullet added or resynced, and which were skipped for having no Conventions section; shard trackability: already trackable / `.gitignore` fixed / still ignored by choice; stale Serena bookkeeping: removed / already absent) or confirm the project was already current. Note that plans, specs, shards, and taxonomy need no migration — they are format-compatible with 1.0.
 
 If shards were just made trackable, say so plainly: the learnings are now visible to `git status` and committing them is the user's call.
 

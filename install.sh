@@ -201,7 +201,7 @@ mkdir -p "$COMMANDS_DIR/references"
 
 # Single source of truth for reference files — the install loop and the Step 5
 # verify loop both read this. Adding a reference means editing this line only.
-SET_REFERENCES="enhanced-builder-prompt enhanced-qa-prompt learn-entry-format autonomous-mode run-store agent-return-channels tdd-loop acceptance-tests ownership peer-resolution testing-principles"
+SET_REFERENCES="enhanced-builder-prompt enhanced-qa-prompt learn-entry-format autonomous-mode run-store agent-return-channels build-loop acceptance-tests ownership peer-resolution testing-principles"
 
 # ERRORS may be referenced before Step 5 initializes it; ensure it exists.
 ERRORS=${ERRORS:-0}
@@ -448,6 +448,16 @@ if [ -n "$PLUGIN_ROOT" ]; then
   for ref in $SET_REFERENCES; do
     install_file "references/$ref.md" "references/$ref.md"
   done
+
+  # >>> retired-references
+  # Delete reference files a past SET installed and no longer ships. If the delete
+  # fails, empty the file so nothing stale is read from it.
+  SET_RETIRED_REFERENCES="tdd-loop"
+  for ref in $SET_RETIRED_REFERENCES; do
+    f="$COMMANDS_DIR/references/$ref.md"
+    if [ -e "$f" ]; then rm -f "$f" 2>/dev/null || : > "$f" 2>/dev/null || true; fi
+  done
+  # <<< retired-references
 
   # Enforcement hooks (deny-push, guard-agent-name) plus the set-hooks.mjs registrar
   # that /set-init and /set-update run against a project's .claude/settings.json.

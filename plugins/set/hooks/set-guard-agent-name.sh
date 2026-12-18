@@ -7,7 +7,7 @@
 #
 # Denies an `Agent` call carrying both a `name` and a verifier-shaped prompt. Verifier
 # shape is SET's own T3 template: the prompt states "you write NO code" or requests the
-# verdict schema (`passed` + `tdd_followed` + `spec_compliant`). Everything else is
+# verdict schema (`passed` + `tests_ok` + `spec_compliant`). Everything else is
 # allowed — named builders above all; a hook blocking them halts every build.
 #
 # Payload field paths are the probe's Q4 finding: tool_input = {description, prompt,
@@ -40,7 +40,7 @@ verdict=$(printf '%s' "$payload" | jq -r '
   else
     (.tool_input.prompt // "") as $p
     | if ($p | test("write\\s+no\\s+code"; "i"))
-         or (($p | test("\\bpassed\\b")) and ($p | test("\\btdd_followed\\b")) and ($p | test("\\bspec_compliant\\b")))
+         or (($p | test("\\bpassed\\b")) and ($p | test("\\btests_ok\\b")) and ($p | test("\\bspec_compliant\\b")))
       then "deny" else "allow" end
   end' 2>/dev/null) || deny "SET: unparseable hook payload; failing closed."
 

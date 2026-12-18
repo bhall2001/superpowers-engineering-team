@@ -74,8 +74,8 @@ does not block.
    ```
    { "task": "...", "ruling": "revised" | "upheld", "reason": "...", "commit": "<sha or null>" }
    ```
-   `revised` on a test means the respondent edited it, confirmed it fails or passes for the
-   right reason, and committed with the `SET-Decision` trailer. QA is the exception to the
+   `revised` on a test means the respondent edited it, confirmed it now checks what the
+   spec says, and committed with the `SET-Decision` trailer. QA is the exception to the
    respawn: it is alive and named, so the builder messages it directly.
 3. **Accept or rebut.** `upheld` goes back to the challenger with the reason. It accepts
    and proceeds, or rebuts **once** with an argument the respondent has not already

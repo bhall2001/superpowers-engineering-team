@@ -6,7 +6,7 @@ description: "Converts an approved design spec into a parallel-execution impleme
 
 You are running the **planning** phase of the Superpowers Engineering Team (SET) workflow.
 
-Take a Superpowers design spec and produce a plan optimized for parallel dynamic-workflow execution. The `Specialist`, `Shards`, `Blocked by`, acceptance-workflow, and self-review fields map directly to how `/set-build` compiles its brief: `Specialist` → the builder's `agentType`, `Shards` → injected learning context, `Blocked by` → the workflow's dependency graph, `Acceptance Workflows` → the tests a separate author writes before any builder starts, and the acceptance + self-review content → the verification rubric.
+Take a Superpowers design spec and produce a plan optimized for parallel dynamic-workflow execution. The `Specialist`, `Shards`, `Blocked by`, acceptance-workflow, and self-review fields map directly to how `/set-build` compiles its brief: `Specialist` → the builder's `agentType`, `Shards` → injected learning context, `Blocked by` → the workflow's dependency graph, `Critical area` + `Acceptance Workflows` → which tests are warranted and who writes them (the builder, or, on a critical area, a separate author after the build), and the acceptance + self-review content → the verification rubric.
 
 ## Input
 
@@ -104,7 +104,8 @@ High-level strategy. Why this over alternatives.
 - **Shards**: {comma-separated domain names from `.claude/set/taxonomy.md` — the learning shards relevant to this task. Empty list if none apply or taxonomy is empty.}
 - **What**: Clear deliverable
 - **Files**: Specific paths to create/modify
-- **Tests**: Exact commands to run the tests, plus any non-acceptance tests worth adding (the Acceptance Workflows below define what the acceptance tests cover). Lean tests: one test per behavior/workflow (not one per assertion); no shared setup hooks — inline setup per test; no tautological assertions; high bar to add a test.
+- **Tests**: Exact commands to run the existing tests that cover the files this task touches. The Acceptance Workflows below define any new tests. Lean tests: "no new tests needed" is the default; add one only for a critical-area invariant, a bug-fix regression, or logic no other test observes; extend the existing test first; one test per workflow; no shared setup hooks; no tautological assertions; no tests for helpers a caller's test already covers.
+- **Critical area**: {an entry from the project's `### Critical Areas` that this task's behavior touches, or `none`}
 - **Blocked by**: Other task slugs (if any)
 - **Done when**: Acceptance criteria — specific, verifiable conditions
 
@@ -113,12 +114,12 @@ High-level strategy. Why this over alternatives.
   1. {action} → {what a caller observes}
   2. {next action} → {what a caller observes}
 
-Or: `None — {scaffolding | types | config | refactor with existing coverage}`.
+Or: `None — {no new tests needed: <which existing tests or immediate visibility cover it> | scaffolding | types | config | refactor with existing coverage}`.
 
 #### Self-Review Checklist
 - [ ] All acceptance criteria met — nothing missing
 - [ ] No extra features beyond what was specified
-- [ ] Lean tests: one test per behavior/workflow (not one per assertion); no shared setup hooks — inline setup per test; no tautological assertions; high bar to add a test
+- [ ] Lean tests: "no new tests needed" is the default; add one only for a critical-area invariant, a bug-fix regression, or logic no other test observes; extend the existing test first; one test per workflow; no shared setup hooks; no tautological assertions; no tests for helpers a caller's test already covers
 - [ ] Follows project conventions from CLAUDE.md and the learning shards injected for this task
 - [ ] No hardcoded values, missing validation, or security issues
 
@@ -168,7 +169,9 @@ human-facing status only — nothing parses it to decide what to skip.
 
 **Parallelism:** Tasks that touch different files and have no data dependencies should NOT have `Blocked by` entries. Maximize the number of tasks that can run in parallel.
 
-**Acceptance workflows in every task:** list the workflows a user or caller can perform that this task makes true, each as an ordered action → observable-result sequence. Fewest that cover the task: a workflow is one test, not one per `Done when` line. Write `None` when there is no workflow to falsify (scaffolding, types, config, a refactor already covered). `/set-build` has a separate agent write these as failing tests before any builder starts (`references/acceptance-tests.md`); the builder cannot edit them. If the project's `CLAUDE.md` names a testing standard, workflows must be expressible within it — it governs test shape and count.
+**Acceptance workflows only where a test is warranted:** "No new tests needed" is the normal answer (`references/testing-principles.md` rules 1–2). List a workflow only when the task's behavior could break silently: a denial or invariant in one of the project's `### Critical Areas`, a bug fix (one workflow that fails when the fix is reverted), or new logic whose outcome no other test observes. Each is an ordered action → observable-result sequence. Fewest that cover the task: a workflow is one test, not one per `Done when` line. Otherwise write `None` and name the reason — usually the existing tests that already run the changed path, or that a break would show up right away (UI, copy, config).
+
+**Critical area decides who writes the tests.** Set `Critical area` when the task's behavior touches an entry in the project's `### Critical Areas` (read it from `CLAUDE.md`; `none` if the project has no such section). Such a task always lists at least one workflow, for the denial or invariant it touches, and `/set-build` has a separate agent write those tests from the spec after the builder finishes; the builder cannot edit them (`references/acceptance-tests.md`). Every other task's workflows are written by its builder, in the same change as the code. If the project's `CLAUDE.md` names a testing standard, workflows must be expressible within it — it governs test shape and count.
 
 **Self-review checklist in every task:** Each task includes the checklist. Builders must check every box before marking complete. This catches spec drift before QA.
 
@@ -183,7 +186,8 @@ human-facing status only — nothing parses it to decide what to skip.
 After writing, review critically:
 - Can tasks actually run in parallel as marked?
 - Are acceptance criteria specific enough to verify?
-- Does each task's Acceptance Workflows list name real caller-observable behavior (or an honest `None`), with no per-criterion padding?
+- Does each task's Acceptance Workflows list name real caller-observable behavior that meets the bar for a new test (or an honest `None` with its reason), with no per-criterion padding?
+- Is every task whose behavior touches a `### Critical Areas` entry marked with `Critical area`, with at least one workflow?
 - Any missing tasks?
 
 ### 5. Present for Approval
@@ -204,8 +208,8 @@ flags and the feature name.
 
 **Reservations about the plan do not stop the chain.** If the build looks inadvisable —
 it modifies SET's own machinery, the project was never `/set-init`'d so every task routes
-to `generic` with no shards, or most tasks have no acceptance workflow for the test author to
-grip — record each as a `concerns_raised` entry and chain anyway. Those are judgment calls
+to `generic` with no shards, or a task touches a critical area with no acceptance
+workflow — record each as a `concerns_raised` entry and chain anyway. Those are judgment calls
 for the human reading the Final Report, not grounds for ending a run they asked to be
 autonomous.
 

@@ -113,13 +113,14 @@ Baseline clean. Compiling build brief and fanning out builders.
 
 **Builders work in parallel.** Each builder:
 1. Claims an unblocked task
-2. Writes failing tests first
-3. Implements minimal code to pass
-4. Refactors
-5. Runs lint, typecheck, self-review
-6. Commits and marks complete
+2. Runs the existing tests for the files it will change
+3. Implements the task, adding a test only where one is warranted
+4. Runs lint, typecheck, self-review
+5. Commits and marks complete
 
-**A dedicated verifier teammate audits each completed task** against a rubric — spec compliance, acceptance tests untouched and green, independent probes, lint/typecheck. The team runs a verify-and-revise loop until each task meets the bar before folding it back.
+**On a critical-area task, a separate agent then writes acceptance tests from the spec**; if they fail, the builder fixes the code and may not edit the tests.
+
+**A dedicated verifier teammate audits each completed task** against a rubric — spec compliance, tests passing, acceptance tests untouched, no assertion rewritten just to fit the code, the change run once as a caller would, independent probes, lint/typecheck. The team runs a verify-and-revise loop until each task meets the bar before folding it back.
 
 **Wrap up:**
 ```

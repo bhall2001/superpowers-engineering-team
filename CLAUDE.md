@@ -41,7 +41,7 @@ The default `/set-build` path runs as a native Agent Team and REQUIRES the env v
 ## Key Design Principles
 
 - **Spec-first**: Human-approved design before any coding
-- **Tests authored independently**: A separate agent writes each task's acceptance tests (workflow-level, red for the right reason) before any builder starts; the builder cannot edit them, and a fresh verifier probes beyond them before the work is folded back. The project's own testing standard always outranks SET's loop
+- **Lean, independently checked tests**: "No new tests needed" is the default; a builder adds a test only where the testing principles call for one. On a task that touches a project's Critical Areas, a separate agent writes acceptance tests from the spec after the build, and the builder cannot edit them. A fresh verifier runs the change and probes it before the work is folded back. The project's own testing standard always outranks SET's loop
 - **Self-improving**: `/set-learn` updates CLAUDE.md + agent definitions after each cycle
 - **Domain specialist routing**: Tasks matched to agents with relevant domain knowledge
 - **Parallel execution**: Plan phase decomposes tasks for maximum parallelism; `/set-build` fans them out as a native Agent Team by default (or a dynamic workflow under `--use-workflow`)

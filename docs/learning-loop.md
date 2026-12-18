@@ -96,7 +96,7 @@ To generate learnings, `/set-learn` looks at:
 
 1. **QA rejections** — tasks that failed spec compliance or code quality review, and why
 2. **Review findings** — security, architecture, or correctness issues flagged by `/set-review`
-3. **TDD-loop struggles** — builders who hit the same error repeatedly (signals a knowledge gap)
+3. **Build-loop struggles** — builders who hit the same error repeatedly (signals a knowledge gap)
 4. **Scope violations** — builders who added features not in acceptance criteria
 5. **Patterns done well** — things that went smoothly and should be repeated
 6. **Git history** — what was actually built vs. what was planned

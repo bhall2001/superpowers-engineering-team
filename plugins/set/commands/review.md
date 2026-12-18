@@ -167,7 +167,7 @@ Every rubric below returns its results **only** through the Step 2b contract obj
 
 **Architecture** — READ CLAUDE.md for conventions; use the architecture learnings injected into your prompt (Step 2a) — "What Works"/"What Failed". CHECK: pattern consistency, separation of concerns, SOLID, DRY without over-abstraction, dependency direction, testability, performance at scale, error-handling consistency. Return one finding per concern with file and suggestion. Put things done WELL in `good_patterns`.
 
-**Correctness** — run the test suite; use the correctness learnings injected into your prompt (Step 2a) — "Recurring Bugs". CHECK: test quality (not coverage theater), edge cases (null/empty/boundary), helpful error messages, type consistency across API boundaries, race conditions, resource cleanup. Return one finding per issue with file, line, and severity. A failing suite is a `critical` finding, not a reason to abandon the return.
+**Correctness** — run the test suite; use the correctness learnings injected into your prompt (Step 2a) — "Recurring Bugs". CHECK: test quality (not coverage theater) — every test added in this change meets the bar in the project's `### Testing Principles` (a critical-area invariant, a bug-fix regression, or logic no other test observes), no helper test duplicates what a caller's test proves, no existing assertion was rewritten just to match new behavior, and no test-only code reached production; a critical-area change with no test is an `important` finding. Also edge cases (null/empty/boundary), helpful error messages, type consistency across API boundaries, race conditions, resource cleanup. Return one finding per issue with file, line, and severity. A failing suite is a `critical` finding, not a reason to abandon the return.
 
 ## Step 3: Synthesize
 
@@ -339,7 +339,9 @@ prevents.
 
 If the review is clean and the user is ready to integrate, present 4 options:
 1. Merge back to base branch locally
-2. Push and create a Pull Request
+2. Push and create a Pull Request — the body carries the build's **New tests** section
+   verbatim (`No new tests needed.`, or each new test with the behavior it protects and
+   why existing tests do not cover it)
 3. Keep the branch as-is
 4. Discard this work
 

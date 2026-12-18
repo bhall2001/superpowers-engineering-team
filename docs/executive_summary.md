@@ -12,7 +12,7 @@ SET combines the Superpowers Claude Code plugin with Claude Code's native Agent 
 
 **Agent Teams** — Claude Code's native multi-agent coordination, where the lead session acts as coordinator over builder and verifier teammates sharing a task list. This is the default `/set-build` path. (A dynamic-workflow mode is available via `/set-build --use-workflow`, and is also the fallback when Agent Teams are unavailable.)
 
-The innovation is in the integration layer: six custom commands (`/set-init`, `/set-design`, `/set-plan`, `/set-build`, `/set-review`, `/set-learn`) that bridge these systems into a single end-to-end workflow, adding project initialization with auto-scaffolded domain specialists, TDD enforcement, spec compliance verification, domain-specialist routing, and a persistent self-improving learning loop.
+The innovation is in the integration layer: six custom commands (`/set-init`, `/set-design`, `/set-plan`, `/set-build`, `/set-review`, `/set-learn`) that bridge these systems into a single end-to-end workflow, adding project initialization with auto-scaffolded domain specialists, independent acceptance tests for critical areas, spec compliance verification, domain-specialist routing, and a persistent self-improving learning loop.
 
 ---
 
@@ -27,18 +27,18 @@ The AI audits the project — detecting languages, frameworks, test runners, lin
 The AI explores the codebase, asks clarifying questions, proposes multiple approaches with trade-offs, and produces a written design specification. The human reviews and approves each section before the spec is finalized.
 
 **Phase 2 — Plan** (`/set-plan`)
-The AI reads the approved design spec, analyzes the codebase for existing patterns and utilities, and breaks the feature into discrete, parallelizable tasks. Each task includes specific files to modify, test-driven development steps, acceptance criteria, and a self-review checklist. Tasks are tagged with domain specialists (e.g., database, UI, API) if the project defines them.
+The AI reads the approved design spec, analyzes the codebase for existing patterns and utilities, and breaks the feature into discrete, parallelizable tasks. Each task includes specific files to modify, acceptance workflows where a new test is warranted (most tasks need none), acceptance criteria, and a self-review checklist. Tasks are tagged with domain specialists (e.g., database, UI, API) if the project defines them.
 
 **Phase 3 — Build** (`/set-build`)
 SET compiles the plan into a build brief and, by default, runs it as a native Agent Team — spawning builder teammates one per task, routed by the task's specialist, plus a dedicated verifier teammate per task. Each builder:
 
 Claims an unblocked task
 
-Writes failing tests first (TDD red phase)
+Runs the existing tests for the files it touches
 
-Implements minimal code to pass (TDD green phase)
+Implements the task, adding a test only where one is warranted
 
-Refactors while keeping tests green
+On a critical-area task, hands off to a separate agent who writes acceptance tests from the spec, and fixes the code if they fail
 
 Runs lint, type checks, and a self-review checklist
 
@@ -46,7 +46,7 @@ Commits only after all checks pass
 
 Loops back for the next task
 
-Its dedicated verifier teammate — one that did not write the code — independently audits each completed task against a rubric: spec compliance (did the builder implement exactly what was required — nothing missing, nothing extra?), TDD discipline, and clean lint/typecheck. The team runs a verify-and-revise loop until each task meets the bar before folding it back.
+Its dedicated verifier teammate — one that did not write the code — independently audits each completed task against a rubric: spec compliance (did the builder implement exactly what was required — nothing missing, nothing extra?), acceptance tests, and clean lint/typecheck. The team runs a verify-and-revise loop until each task meets the bar before folding it back.
 
 **Phase 4 — Review** (`/set-review`)
 A dynamic-workflow fan-out examines all changes simultaneously across four independent lenses — spec compliance, security, architecture, and correctness — spread over the affected modules. Each lens agent did not write the code and treats the build's verification report as claims to audit. SET synthesizes the findings into a unified report with severity ratings and a ship/iterate/block verdict.
@@ -61,7 +61,7 @@ After each cycle, the system analyzes the full arc — design through review —
 | Capability        | Standard AI Coding              | SET                                                                      |
 | ----------------- | ------------------------------- | ------------------------------------------------------------------------ |
 | Execution model   | Single agent, sequential        | Multiple specialist agents, parallel                                     |
-| Quality assurance | Write code, hope it works       | TDD loops — iterate until ALL checks pass                                |
+| Quality assurance | Write code, hope it works       | Build loops — iterate until ALL checks pass                              |
 | Spec fidelity     | Informal — easy to drift        | Design spec → plan → build → spec compliance review                      |
 | Review            | Optional, single perspective    | Mandatory, four perspectives (spec, security, architecture, correctness) |
 | Learning          | Every session starts fresh      | Learnings persist — each cycle improves the next                         |
@@ -76,7 +76,7 @@ After each cycle, the system analyzes the full arc — design through review —
 
 **Domain specialist routing.** Projects can define specialist agent profiles (e.g., a database expert that knows Drizzle ORM patterns, a UI expert that knows React conventions). The plan phase tags each task with the best-fit specialist, and the build phase routes tasks accordingly — the right AI "engineer" works on the right problem.
 
-**Bounded verify-and-revise loops.** Each task is gated by its dedicated verifier teammate against a fixed rubric (spec compliance, TDD, lint/typecheck). The team revises and re-verifies only until the task clears the bar, rather than looping indefinitely — keeping token consumption bounded by the work that remains.
+**Bounded verify-and-revise loops.** Each task is gated by its dedicated verifier teammate against a fixed rubric (spec compliance, acceptance tests, lint/typecheck). The team revises and re-verifies only until the task clears the bar, rather than looping indefinitely — keeping token consumption bounded by the work that remains.
 
 ---
 
@@ -84,7 +84,7 @@ After each cycle, the system analyzes the full arc — design through review —
 
 SET is not a casual productivity shortcut. It is a structured engineering process designed for teams building production software where quality, consistency, and spec fidelity matter.
 
-The target user is a professional developer or engineering team that needs to ship complex, multi-file features with confidence — and is willing to invest in a higher-cost workflow to get higher-quality output. SET trades token cost for engineering discipline: TDD, spec compliance gates, multi-perspective review, and persistent institutional knowledge.
+The target user is a professional developer or engineering team that needs to ship complex, multi-file features with confidence — and is willing to invest in a higher-cost workflow to get higher-quality output. SET trades token cost for engineering discipline: independently authored tests, spec compliance gates, multi-perspective review, and persistent institutional knowledge.
 
 This is a meaningful step beyond "AI writes code, human reviews." SET brings the rigor of a well-run engineering team — design review, code review, QA, and post-mortem learning — to AI-assisted development.
 
@@ -100,7 +100,7 @@ This is a meaningful step beyond "AI writes code, human reviews." SET brings the
 
 **Built on Claude Code's Agent Teams** for the default build path, and on dynamic workflows for `/set-review` and `/set-build --use-workflow`. Agent Teams are an experimental Claude Code feature; updates to that underlying platform could require corresponding updates to SET.
 
-**Cost profile is higher than single-agent work.** Multiple parallel subagents, each running an iterative TDD loop, consume more tokens. The bounded verify-and-revise loop keeps this in check — each task stops once it clears its rubric — but users should understand the cost-quality trade-off before adopting.
+**Cost profile is higher than single-agent work.** Multiple parallel subagents, each running an iterative build loop, consume more tokens. The bounded verify-and-revise loop keeps this in check — each task stops once it clears its rubric — but users should understand the cost-quality trade-off before adopting.
 
 We view this maturity stage as a strength for marketplace distribution, not a weakness — early adopters get a genuinely novel workflow and direct influence on its evolution. The compound learning loop means that each project's use of SET feeds back into improving the process for that project's future sessions.
 
