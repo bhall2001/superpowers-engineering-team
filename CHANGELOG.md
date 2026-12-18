@@ -20,6 +20,8 @@ From a real 1.7.1 run on a 10-agent project.
   plan, or own design are skipped by default.
 - The scan runs the same on Linux, macOS and Windows (Git Bash): no GNU-only regex, and
   agent files with CRLF line endings still match their "not a conflict" entries.
+- **Run ids no longer collide.** The random suffix grew from 4 to 8 hex characters; 50 ids
+  started in the same second collided about 2% of the time. Existing ids stay valid.
 
 ## [1.7.1] — `/set-update` retires test-first wording in agent files; one run is enough
 

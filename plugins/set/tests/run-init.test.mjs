@@ -49,8 +49,8 @@ test("run ids are unique within the same second", () => {
 
 test("run id carries hostname and a random suffix", () => {
   const id = newRunId("durable-runs");
-  // <date>-<time>-<slug>-<host>-<rand4>
-  assert.match(id, /^\d{8}-\d{6}-durable-runs-[a-z0-9-]+-[a-f0-9]{4}$/);
+  // <date>-<time>-<slug>-<host>-<rand8>
+  assert.match(id, /^\d{8}-\d{6}-durable-runs-[a-z0-9-]+-[a-f0-9]{8}$/);
 });
 
 test("worktree path is canonicalized before storage", () => {
