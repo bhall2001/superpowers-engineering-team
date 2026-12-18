@@ -18,7 +18,8 @@ From a real 1.7.1 run on a 10-agent project.
   In a section with `###` subsections it goes under a testing subsection or a new
   `### Testing` one, never at the end of an unrelated list. Agents that only coordinate,
   plan, or own design are skipped by default.
-- The scan runs on macOS's grep and awk.
+- The scan runs the same on Linux, macOS and Windows (Git Bash): no GNU-only regex, and
+  agent files with CRLF line endings still match their "not a conflict" entries.
 
 ## [1.7.1] — `/set-update` retires test-first wording in agent files; one run is enough
 

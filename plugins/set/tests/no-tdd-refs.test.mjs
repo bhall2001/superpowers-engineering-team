@@ -89,17 +89,24 @@ test("/set-update's scan flags test-first and test-mandate wording, spares the b
         "- Add a test for a new component only when the testing principles call for one.",
       ].join("\n"),
     );
+    writeFileSync(join(dir, ".claude/agents/windows.md"), "---\r\ndescription: Follows TDD.\r\n---\r\n");
     const scan = () =>
       execFileSync("bash", ["-c", cmd], { cwd: dir, encoding: "utf8" })
         .trim()
         .split("\n")
         .filter(Boolean)
         .map((l) => l.split(":").slice(0, 2).join(":"));
-    assert.deepEqual(scan(), [2, 4, 5, 6, 7].map((n) => `.claude/agents/builder.md:${n}`));
+    assert.deepEqual(scan(), [
+      ...[2, 4, 5, 6, 7].map((n) => `.claude/agents/builder.md:${n}`),
+      ".claude/agents/windows.md:2",
+    ]);
 
     mkdirSync(join(dir, ".claude/set"));
     const line4 = readFileSync(join(dir, ".claude/agents/builder.md"), "utf8").split("\n")[3];
-    writeFileSync(join(dir, ".claude/set/agent-scan-ignore.txt"), `.claude/agents/builder.md:${line4}\n`);
+    writeFileSync(
+      join(dir, ".claude/set/agent-scan-ignore.txt"),
+      `.claude/agents/builder.md:${line4}\n.claude/agents/windows.md:description: Follows TDD.\n`,
+    );
     assert.deepEqual(scan(), [2, 5, 6, 7].map((n) => `.claude/agents/builder.md:${n}`));
   } finally {
     rmSync(dir, { recursive: true, force: true });

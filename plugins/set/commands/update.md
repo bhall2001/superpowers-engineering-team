@@ -187,8 +187,8 @@ IGNORE=.claude/set/agent-scan-ignore.txt; [ -f "$IGNORE" ] || IGNORE=/dev/null
 { grep -HniE '(^|[^a-z])tdd([^a-z]|$)|test[- ]driven|test[- ]first|red[ /-]green|red phase|green phase|failing test (first|before)|(before|first)[^.]*failing test|red output' .claude/agents/*.md
   grep -HniE '(every|each|all) (new )?[a-z/ -]{0,30}(must|should|needs to|has to) (have|get|include|ship with|come with) .{0,40}test|always (write |add )?(a )?tests?([^a-z]|$)|always test|must (always )?be (unit[- ])?tested|(full|100 ?%) (test )?coverage|tests? (are|is) (always )?required' .claude/agents/*.md
 } | sort -t: -k1,1 -k2,2n -u | awk -v ign="$IGNORE" '
-  BEGIN { while ((getline l < ign) > 0) skip[l] = 1 }
-  { f = $0; sub(/:.*/, "", f); t = $0; sub(/^[^:]*:[^:]*:/, "", t); if (!((f ":" t) in skip)) print }'
+  BEGIN { while ((getline l < ign) > 0) { sub(/\r$/, "", l); skip[l] = 1 } }
+  { sub(/\r$/, ""); f = $0; sub(/:.*/, "", f); t = $0; sub(/^[^:]*:[^:]*:/, "", t); if (!((f ":" t) in skip)) print }'
 ```
 <!-- <<< legacy-test-first-scan -->
 
