@@ -449,6 +449,16 @@ if [ -n "$PLUGIN_ROOT" ]; then
     install_file "references/$ref.md" "references/$ref.md"
   done
 
+  # >>> retired-references
+  # Delete reference files a past SET installed and no longer ships. If the delete
+  # fails, empty the file so nothing stale is read from it.
+  SET_RETIRED_REFERENCES="tdd-loop"
+  for ref in $SET_RETIRED_REFERENCES; do
+    f="$COMMANDS_DIR/references/$ref.md"
+    if [ -e "$f" ]; then rm -f "$f" 2>/dev/null || : > "$f" 2>/dev/null || true; fi
+  done
+  # <<< retired-references
+
   # Enforcement hooks (deny-push, guard-agent-name) plus the set-hooks.mjs registrar
   # that /set-init and /set-update run against a project's .claude/settings.json.
   # Plain bash + jq + node, no sqlite — installed unconditionally.

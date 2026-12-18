@@ -237,7 +237,7 @@ style: |
 
 # Meet <em>SET</em>
 
-<p class="lede">You already have Claude Code. SET turns it into a coordinated engineering team — spec-first design, parallel builders under TDD, independent review, and learnings that carry forward into every cycle that follows.</p>
+<p class="lede">You already have Claude Code. SET turns it into a coordinated engineering team — spec-first design, parallel builders with independent checks, independent review, and learnings that carry forward into every cycle that follows.</p>
 
 ---
 
@@ -267,7 +267,7 @@ style: |
 <div class="panel">
 <span class="tag">Compound Teams</span>
 <h4>The build half won me over</h4>
-<p>TDD loops, QA review passes, and a team that learned from its own mistakes.</p>
+<p>Build loops, QA review passes, and a team that learned from its own mistakes.</p>
 <p style="margin-top:0.5em">I wanted more design rigor feeding into it.</p>
 </div>
 </div>
@@ -285,7 +285,7 @@ style: |
 <div class="chain">
 <div class="link"><span class="cmd">/set-design</span><span class="m">Brainstorm to an approved spec</span></div>
 <div class="link"><span class="cmd">/set-plan</span><span class="m">Spec into parallel tasks</span></div>
-<div class="link"><span class="cmd">/set-build</span><span class="m">Agent team writes it, TDD</span></div>
+<div class="link"><span class="cmd">/set-build</span><span class="m">Agent team writes it, verified</span></div>
 <div class="link"><span class="cmd">/set-review</span><span class="m">Four independent lenses</span></div>
 <div class="link"><span class="cmd">/set-learn</span><span class="m">Capture what was learned</span></div>
 </div>
@@ -307,9 +307,9 @@ style: |
 <p>The plan is decomposed for parallelism, and each task is routed to the agent whose domain it falls in — the database work to the database specialist, not to whoever is free.</p>
 </div>
 <div class="panel">
-<span class="tag">Test-first</span>
-<h4>TDD is enforced, not suggested</h4>
-<p>Every builder writes failing tests first, makes them pass, then refactors — looping until tests, lint and typecheck are all green.</p>
+<span class="tag">Lean tests</span>
+<h4>Tests where they earn their keep</h4>
+<p>"No new tests needed" is the default. Critical areas get acceptance tests written from the spec by an agent that did not write the code, and every task is run and probed by a fresh verifier.</p>
 </div>
 <div class="panel">
 <span class="tag">Gated</span>
@@ -424,7 +424,7 @@ style: |
 </div>
 </div>
 
-<p class="footnote">The honest trade: parallel builders under TDD cost more tokens than one agent writing code. You're buying discipline, and rework you don't have to do.</p>
+<p class="footnote">The honest trade: parallel builders with independent verifiers cost more tokens than one agent writing code. You're buying discipline, and rework you don't have to do.</p>
 
 ---
 

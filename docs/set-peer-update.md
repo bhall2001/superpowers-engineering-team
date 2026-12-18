@@ -249,7 +249,7 @@ style: |
 <div class="before">
 <span class="stamp">Before</span>
 <p><b>Six commands, six stops.</b></p>
-<p>SET had the team — parallel builders, TDD, four-lens review, a learning loop. But every phase ended by printing "run the next command" and waiting for someone to type it.</p>
+<p>SET had the team — parallel builders, independent verifiers, four-lens review, a learning loop. But every phase ended by printing "run the next command" and waiting for someone to type it.</p>
 <p>Good for trust. Expensive in attention.</p>
 </div>
 <div class="after">
@@ -278,7 +278,7 @@ style: |
 
 <div class="step"><span class="k">02</span><span><b>Each phase hands the next a growing report</b><span class="d">Spec path, task verdicts, diff stat, review outcome — accumulated forward, so the final summary describes the whole run, not just the last step.</span></span></div>
 
-<div class="step"><span class="k">03</span><span><b>Gates suppress, work doesn't</b><span class="d">Artifacts, TDD, and independent verification are unchanged. Only the "press enter to continue" moments are removed.</span></span></div>
+<div class="step"><span class="k">03</span><span><b>Gates suppress, work doesn't</b><span class="d">Artifacts, tests, and independent verification are unchanged. Only the "press enter to continue" moments are removed.</span></span></div>
 
 ---
 
@@ -418,7 +418,7 @@ style: |
 <div class="panel">
 <span class="tag">Deliberate</span>
 <h4>Costs more</h4>
-<p>Parallel builders each running a TDD loop use more tokens than one agent. That's the trade: discipline for cost.</p>
+<p>Parallel builders each running a build loop use more tokens than one agent. That's the trade: discipline for cost.</p>
 </div>
 </div>
 

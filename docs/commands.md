@@ -37,7 +37,8 @@ Reads the latest design spec and transposes it into a parallelizable task plan o
 
 **Each task in the plan includes:**
 - Acceptance criteria ("Done when...")
-- Acceptance workflows (the caller-observable behavior a separate agent turns into failing tests first)
+- Critical area (an entry from the project's `### Critical Areas`, or none)
+- Acceptance workflows, only where a new test is warranted (the builder writes them; on a critical-area task a separate agent writes them from the spec after the build)
 - Self-review checklist
 - Specialist tag (which agent should handle it)
 - Dependency links (blockedBy)
@@ -70,7 +71,7 @@ Creates a `feat/{feature-name}` branch in an isolated worktree. Runs project set
 Precedence: CLI flag > CLAUDE.md > default (enabled). In no-worktree mode, project setup and baseline tests still run, but on the current branch with no `cd`.
 
 ### Step 2–4: Parallel Build and Verify
-Spawns one builder teammate per task, each routed by the task's specialist (matched from `.claude/agents/`). A separate test author first writes each task's acceptance tests, which the builder cannot edit. Each builder then runs the per-task build loop against them. A dedicated verifier teammate — one that did not write the code — then checks each task against a rubric before it folds back. SET no longer hand-rolls retry or escalation mechanics: the team runs a verify-and-revise loop until each task meets the bar.
+Spawns one builder teammate per task, each routed by the task's specialist (matched from `.claude/agents/`). Each builder runs the per-task build loop, writing any warranted tests alongside its code. On a task that touches a critical area, a separate agent then writes acceptance tests from the spec, which the builder cannot edit. A dedicated verifier teammate — one that did not write the code — then checks each task against a rubric before it folds back. SET no longer hand-rolls retry or escalation mechanics: the team runs a verify-and-revise loop until each task meets the bar.
 
 **Per-task build loop:**
 1. Acceptance tests, if the task has any, are already written (read-only). Run the existing tests for the files you touch. "No new tests needed" is the default: add one only for a critical-area invariant, a bug-fix regression, or logic no other test observes
@@ -81,7 +82,9 @@ Spawns one builder teammate per task, each routed by the task's specialist (matc
 
 **Per-task verification rubric:**
 - Spec compliance (every acceptance criterion verified independently)
-- Acceptance tests present, red for the right reason, green, and unmodified; throwaway probe tests (added and removed, never committed)
+- Existing tests pass; on a critical-area task the acceptance tests pass and are unmodified; no existing assertion rewritten just to match new behavior
+- The change exercised once the way a caller would, where the project can run it locally
+- Throwaway probe tests (added and removed, never committed)
 - Lint and typecheck clean
 - Advisory: builder-added tests that miss the bar, helper tests a caller's test covers, test-only code in production
 

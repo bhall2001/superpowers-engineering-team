@@ -51,8 +51,8 @@ between SET versions, so presence is not enough — content must match. For each
 
 - `### Per-Task Build Loop` — if the heading exists but the block's content differs
   from the fenced block in `references/build-loop.md`, propose replacing it with the
-  current version (diff, confirm). **Legacy heading:** a `### Per-Task TDD Loop`
-  heading is the same block from before 1.7.0 — propose replacing that heading and
+  current version (diff, confirm). **Legacy heading:** any other `### Per-Task … Loop`
+  heading (match `^### Per-Task .* Loop`) is the same block from before 1.7.0 — propose replacing that heading and
   its numbered steps with the current block. If neither heading exists and the Ralph
   marker did not fire either, propose inserting the block under the `## SET Workflow`
   heading — or at the end of `CLAUDE.md` if that heading is absent too.
@@ -91,7 +91,7 @@ else echo NO-SET-BLOCK; fi
   was never initialized; that is `/set-init`'s job.)
 - `MISSING` → propose inserting the fenced block from `references/ownership.md` — read it
   from there, verbatim — inside `## SET Workflow`, immediately before the
-  `### Per-Task Build Loop` heading (or the legacy `### Per-Task TDD Loop`; or at the end of
+  `### Per-Task Build Loop` heading (or a legacy `### Per-Task … Loop` heading; or at the end of
   the section if neither is present).
   Tell the user the opt-out in one line: "Not your codebase (client repo, upstream)? Say
   so and I'll write `SET: no-ownership` instead." If they opt out, write that line there
@@ -220,7 +220,7 @@ Print nothing when neither artifact was present.
 
 #### 1d: Report migration result
 
-List exactly what was migrated (CLAUDE.md build-loop block: inserted / resynced / replaced legacy TDD loop / already current / declined; CLAUDE.md Testing Principles block: inserted / resynced / already current / declined; Critical Areas: added / already present / none named; ownership line: added / already present / opted out; which agent files had stale-phrase edits; which agent files had frontmatter added, `name:` fixed, or were flagged for review; which agent files got the lean-testing Conventions bullet added or resynced, and which were skipped for having no Conventions section; shard trackability: already trackable / `.gitignore` fixed / still ignored by choice; stale Serena bookkeeping: removed / already absent) or confirm the project was already current. Note that plans, specs, shards, and taxonomy need no migration — they are format-compatible with 1.0.
+List exactly what was migrated (CLAUDE.md build-loop block: inserted / resynced / replaced legacy loop / already current / declined; CLAUDE.md Testing Principles block: inserted / resynced / already current / declined; Critical Areas: added / already present / none named; ownership line: added / already present / opted out; which agent files had stale-phrase edits; which agent files had frontmatter added, `name:` fixed, or were flagged for review; which agent files got the lean-testing Conventions bullet added or resynced, and which were skipped for having no Conventions section; shard trackability: already trackable / `.gitignore` fixed / still ignored by choice; stale Serena bookkeeping: removed / already absent) or confirm the project was already current. Note that plans, specs, shards, and taxonomy need no migration — they are format-compatible with 1.0.
 
 If shards were just made trackable, say so plainly: the learnings are now visible to `git status` and committing them is the user's call.
 

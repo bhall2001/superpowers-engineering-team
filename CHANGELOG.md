@@ -1,44 +1,48 @@
 # Changelog
 
-## [1.7.0] — "No new tests needed" is the default
+## [1.7.0] — No test-first process; "no new tests needed" by default
 
 Follows Kent C. Dodds's current practice in his Kody repo (`docs/contributing/writing-tests.md`,
-`docs/principles/test-the-workflow.md`), adapted to SET's own agents — no external bots.
+`docs/principles/test-the-workflow.md`, the PR template and the `control-kody` verification
+docs), adapted to SET's own agents — no external bots.
 
 ### Changed
-- **New tests are the exception.** `references/testing-principles.md` now opens with "no new
-  tests needed" as the normal answer, and adds a test only for a critical-area invariant, a
-  bug-fix regression (one, failing when the fix is reverted), or logic no other test observes.
-  Replaces the old "no regression tests for improbable bugs" rule.
-- **`/set-plan` lists Acceptance Workflows only where a test is warranted.** `None` is the
-  common case and must name its reason (usually the existing tests that already cover it).
-- **New rules:** extend the existing test for a capability before creating a file; no tests for
-  helpers a caller's test already proves; assert what a caller would notice (no markup
-  snapshots, no "the mock was called"); no test-only code in production.
-- **"TDD" is gone from the build loop.** `references/tdd-loop.md` is now
-  `references/build-loop.md`, heading `### Per-Task Build Loop`. The mechanism is unchanged:
-  a separate agent writes acceptance tests first, the builder cannot edit them, a fresh
-  verifier probes beyond them. The builder prompt drops its red/green/refactor phase labels.
-- **The build gate and the PR body carry a "New tests" section** — `No new tests needed.`, or
-  each new test with the behavior it protects and why existing tests do not cover it.
-- **`/set-review`'s correctness lens** flags tests that miss the bar, duplicate helper tests and
-  test-only production code; a critical-area change with no test is `important`.
+- **The test-first process is gone.** Builders implement, then add any test the testing
+  principles call for in the same change. No acceptance tests are written before a builder
+  starts, there are no throwing stubs and no "must fail first" check. `references/tdd-loop.md`
+  is now `references/build-loop.md` (heading `### Per-Task Build Loop`).
+- **Independent acceptance tests only for critical areas.** `/set-plan` tags a task with a
+  `Critical area` when its behavior touches an entry in the project's `### Critical Areas`.
+  After that task's builder finishes, a separate agent writes acceptance tests from the spec
+  (never from the implementation) and runs them; the builder fixes the code and cannot edit
+  the tests. Every other task gets no second author.
+- **The verifier runs the change** once the way a caller would, where `CLAUDE.md` gives a way
+  to run it, and **rejects rewritten assertions**: an existing assertion changed only to match
+  new behavior is a failing criterion.
+- **New tests are the exception.** `references/testing-principles.md` opens with "no new tests
+  needed" and adds a test only for a critical-area invariant, a bug-fix regression, or logic no
+  other test observes. New rules: extend the existing test first; no tests for helpers a
+  caller's test already proves; assert what a caller would notice; no test-only code in
+  production.
+- **The verdict key `tdd_followed` is now `tests_ok`**, in `/set-build` and in
+  `set-guard-agent-name.sh`.
+- **The build gate and the PR body carry a "New tests" section.**
+- **`/set-review` and QA** flag tests that miss the bar, duplicate helper tests, rewritten
+  assertions and test-only production code.
 
 ### Added
-- **`### Critical Areas` in a project's CLAUDE.md.** `/set-init` proposes entries from the
-  detected stack (auth, billing, migrations, permissions, secrets, backups, publishing) for the
-  user to confirm. A denial or invariant there always gets a test.
-- **`/set-learn` proposes a check instead of prose** when a check can see the violation in the
-  file (lint rule, type, drift test, validate script). It proposes; a later cycle builds it.
-- **A drift test** pins every copy of the Testing Principles block and the Lean tests digest to
-  `references/testing-principles.md`.
+- **`### Critical Areas` in a project's CLAUDE.md**, proposed by `/set-init` from the detected
+  stack and confirmed by the user.
+- **`/set-learn` proposes a check instead of prose** when a check can see the violation.
+- **Drift and cleanup tests**: every copy of the testing principles and digest is pinned to its
+  source; no shipped file mentions the retired process; the installer's cleanup is exercised.
 
 ### Notes
-- `/set-update` replaces a legacy `### Per-Task TDD Loop` block, resyncs Testing Principles
-  (a rewrite, shown as a diff), resyncs stale `- Lean tests:` agent bullets, and offers a
-  Critical Areas block. Each with a diff and confirmation.
-- The verdict schema is unchanged; `tdd_followed` keeps its name because the guard hook keys
-  off it.
+- Re-running the installer (which `/set-update` does) **deletes** the retired
+  `references/tdd-loop.md` from `~/.claude/commands/`, or empties it if it cannot be deleted.
+- `/set-update` replaces any older `### Per-Task … Loop` block in a project's CLAUDE.md,
+  resyncs Testing Principles and the agents' `- Lean tests:` bullets, and offers a Critical
+  Areas block — each with a diff and confirmation.
 
 ## [1.6.1] — Lean testing principles
 

@@ -41,6 +41,8 @@ WORKFLOW:
         or a new test file where an existing test for that capability could have
         been extended.
       - A test of a helper whose behavior a test of its caller already proves.
+      - An existing assertion changed only to match new behavior, with no spec or
+        "Done when" change behind it.
       - `beforeEach`/`afterEach`, or a shared fixture/`@BeforeEach` holding state
         reused across tests — setup must be inlined per test. Per-test
         framework-managed resources (`tmp_path`, `monkeypatch`, `capsys`,

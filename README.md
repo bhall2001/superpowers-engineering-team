@@ -2,7 +2,7 @@
 
 A premium AI engineering workflow for [Claude Code](https://docs.anthropic.com/en/docs/claude-code) that turns a single coding assistant into a coordinated, self-improving engineering team.
 
-SET combines [Superpowers](https://github.com/obra/superpowers) (structured design) with Claude Code's native Agent Teams and dynamic workflows (parallel multi-agent execution) into a unified pipeline with independently authored acceptance tests, lean testing rules, spec compliance verification, domain-specialist routing, and a two-level self-improving learning loop.
+SET combines [Superpowers](https://github.com/obra/superpowers) (structured design) with Claude Code's native Agent Teams and dynamic workflows (parallel multi-agent execution) into a unified pipeline with lean testing rules, independent acceptance tests for critical areas, spec compliance verification, domain-specialist routing, and a two-level self-improving learning loop.
 
 ## Pipeline
 
@@ -31,7 +31,7 @@ Agents that repeatedly make the same mistake get that mistake added to their ins
 
 **Domain specialist routing.** `/set-init` scaffolds specialist agents (DB, UI, API, QA, architect) based on your detected stack. `/set-plan` tags each task with the best-fit specialist. `/set-build` routes tasks to the right agent.
 
-**Per-task build loop.** "No new tests needed" is the default; a task gets acceptance tests only when its behavior could break silently (a critical-area invariant, a bug-fix regression, logic no other test observes). A separate agent writes those first (workflow-level, and shaped by your project's testing standard); the builder implements against them without editing them, then refactors — looping until all checks (tests, lint, typecheck, self-review) pass. A dedicated verifier teammate then audits each task against a rubric (spec compliance, acceptance tests, independent probes, lint/typecheck), and the team runs a verify-and-revise loop until each task meets the bar.
+**Per-task build loop.** "No new tests needed" is the default; the builder adds a test only when behavior could break silently (a critical-area invariant, a bug-fix regression, logic no other test observes), alongside its code — looping until all checks (tests, lint, typecheck, self-review) pass. On a task that touches one of your project's critical areas, a separate agent then writes acceptance tests from the spec, and the builder fixes the code but cannot edit them. A dedicated verifier teammate then audits each task against a rubric (spec compliance, tests, no assertion rewritten just to fit the code, the change run as a caller would, independent probes, lint/typecheck), and the team runs a verify-and-revise loop until each task meets the bar.
 
 ## Install
 

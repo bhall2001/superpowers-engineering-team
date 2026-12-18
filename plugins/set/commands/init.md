@@ -411,13 +411,13 @@ Inside a SET cycle the approved spec and the acceptance tests are calls already 
 
 ### Per-Task Build Loop (enforced by /set-build for every builder)
 0. Read the testing standards this file names, if any, before writing a test — they govern test shape and count and override this loop
-1. Start from the task's acceptance tests, if it has any — another agent wrote them, they are read-only, and they fail for the right reason before you begin. Before editing a file, run the existing tests that exercise it. Add a test of your own only when the testing principles call for one and the acceptance tests cannot reach it, and confirm it fails for the right reason first. Lean tests: "no new tests needed" is the default; add one only for a critical-area invariant, a bug-fix regression, or logic no other test observes; extend the existing test first; one test per workflow; no shared setup hooks; no tautological assertions; no tests for helpers a caller's test already covers
-2. Implement until the acceptance tests and the existing tests pass
-3. Refactor while keeping tests green
+1. Before editing a file, run the existing tests that exercise it — they are your regression bar
+2. Implement the task
+3. Add a test only where the testing principles call for one, in the same change as the code it covers. Lean tests: "no new tests needed" is the default; add one only for a critical-area invariant, a bug-fix regression, or logic no other test observes; extend the existing test first; one test per workflow; no shared setup hooks; no tautological assertions; no tests for helpers a caller's test already covers
 4. Run tests — if fail: read error, fix, retry
 5. Run linter/type checker — if fail: fix and retry
 6. Self-review against acceptance criteria
-7. Only mark a task complete when ALL checks pass — a fresh verifier confirms the bar before the work is folded back
+7. Only mark a task complete when ALL checks pass — on a critical-area task another agent then writes acceptance tests from the spec, and a fresh verifier confirms the bar before the work is folded back
 
 ### Testing Principles (enforced by /set-build for every builder)
 The project's own testing standard, if it names one, wins where it differs from these.

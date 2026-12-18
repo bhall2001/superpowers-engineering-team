@@ -1,5 +1,5 @@
 ---
-description: "Executes a SET plan as a native Agent Team: compiles the plan into a build brief (per-task specialist + learning context), spawns parallel builder teammates against independently authored acceptance tests, with a dedicated verifier per task, and schema-verifies each task against the spec before the human gate. Use after /set-plan produces a plan, when a user says 'build it', 'execute the plan', 'start building', or 'run the team'. Add --use-workflow to run the build as a dynamic workflow instead. Do NOT use without an existing plan in .claude/plans/."
+description: "Executes a SET plan as a native Agent Team: compiles the plan into a build brief (per-task specialist + learning context), spawns parallel builder teammates, an independent acceptance-test author for each critical-area task, and a dedicated verifier per task, and schema-verifies each task against the spec before the human gate. Use after /set-plan produces a plan, when a user says 'build it', 'execute the plan', 'start building', or 'run the team'. Add --use-workflow to run the build as a dynamic workflow instead. Do NOT use without an existing plan in .claude/plans/."
 ---
 
 # SET Build — Agent Team Execution
@@ -230,8 +230,10 @@ navigation, use the built-in LSP tool.
 
 ### A4: Compose the global verification rubric
 The bar EVERY task must clear before the execution path folds its output back:
-- **Acceptance tests (`tdd_followed`):** when the task has Acceptance Workflows, its acceptance tests exist (Phase B0), were red for a right reason, pass now, and are unchanged since the author's commit (`git diff {sha}..HEAD -- {files}` is empty). Any tests the builder added meet the bar for a new test (`references/testing-principles.md` rule 2), obey the project's testing standard (`CLAUDE.md` names it) and falsify real behavior. A task with `None` is judged on spec, lint, typecheck and the existing tests alone. The verdict key keeps its name; the guard hook and Phase C key off it.
-- **Independent probing:** the verifier tries to break the work beyond the acceptance tests with throwaway probe files (see T3). A probe that fails is a `failing_criteria` entry.
+- **Tests (`tests_ok`):** the existing tests pass. Any test the builder added meets the bar for a new test (`references/testing-principles.md` rule 2), obeys the project's testing standard (`CLAUDE.md` names it) and would fail if the behavior it covers broke. On a critical-area task, the acceptance tests (Phase B-accept) exist, pass now, and are unchanged since the author's commit (`git diff {sha}..HEAD -- {files}` is empty). A task whose Acceptance Workflows are `None` is judged on spec, lint, typecheck and the existing tests alone. `set-guard-agent-name.sh` and Phase C key off this verdict key.
+- **No rewritten assertions:** an assertion in a test that existed at `{base}` and was changed in this task traces to a spec or `Done when` change. One rewritten only to match the new behavior is a `failing_criteria` entry.
+- **Runs the change:** where `CLAUDE.md` gives a way to run the app or call the changed code, the verifier exercises the changed behavior once the way a caller would (see T3). A result that contradicts `Done when` is a `failing_criteria` entry.
+- **Independent probing:** the verifier tries to break the work beyond the existing tests with throwaway probe files (see T3). A probe that fails is a `failing_criteria` entry.
 - **Spec compliance:** every "Done when" criterion met; nothing implemented beyond spec.
 - **Recorded decisions:** every `SET-Decision` trailer naming the task is read and judged against the spec (`references/peer-resolution.md`). An assumption the spec contradicts is a `failing_criteria` entry; one it permits is not. A binding ruling is not re-judged.
 - **Quality gates:** lint and typecheck commands from CLAUDE.md "Build Commands" pass clean.
@@ -355,27 +357,33 @@ session, and hits the identical failure.
 Do not persist the answer to `config.json`. This gate asks each cycle while
 Agent Teams are unavailable — the choice is not persisted between runs.
 
-## Phase B0 — Author Acceptance Tests (both paths)
+## Phase B-accept — Acceptance Tests for Critical-Area Tasks (both paths)
 
-Run after the availability gate, before any builder exists. **Read
+Applies only to tasks whose `Critical area` is not `none`. **Read
 `references/acceptance-tests.md` first** — it holds the author prompt, the sequencing rule,
-and the read-only block the builder receives.
+and the read-only block a builder receives when a test fails.
 
-For each task whose Acceptance Workflows are not `None`, spawn one **unnamed** test author
-(team path: `Agent`; `--use-workflow`: `agent({schema})`). Tasks with a `Blocked by` list
-wait for those tasks' authors; independent tasks run in parallel, ceiling 4. Append each
-author's result to that task's A3 bundle as the `## Acceptance tests (read-only)` block,
-so `TaskCreate` (T1) and the workflow builders both carry it.
+When such a task's builder reports it complete, spawn one **unnamed** acceptance author
+(team path: `Agent`; `--use-workflow`: `agent({schema})`) that did not write the task's
+code. Authors share the verifier concurrency ceiling of 4. Record the author's `commit` as
+the task's acceptance sha.
+
+- **Every result passed** → spawn the task's verifier (T3).
+- **Any result failed** → hand the builder the `## Acceptance tests (read-only)` block with
+  the failing tests and their reasons (team path: `SendMessage`, and set the task back to
+  `in_progress`; workflow path: re-invoke the builder). The builder fixes the code or files
+  a `DISPUTE`. When it reports complete again, rerun the acceptance files yourself by
+  explicit path; still failing after the builder's revise loop fails the task per A5.
 
 The project's testing standard governs what authors write. If `CLAUDE.md` names testing
 docs, the author prompt already tells them to read those first; a suite that breaks the
 standard's own enforcement test is a failed author, not a finished one.
 
-A builder that later disputes a test is answered by a **fresh** author, never the one
-spawned here — authors are not kept alive (A6).
+A builder that disputes a test is answered by a **fresh** author, never the one spawned
+here — authors are not kept alive (A6).
 
-Wrong-reason red after one retry fails the task per A5. Under `--verbose`, emit
-`→ spawn test-author :: {task name}` and `← test-author :: {n} tests, red ok|red wrong`.
+Under `--verbose`, emit `→ spawn acceptance-author :: {task name}` and
+`← acceptance-author :: {n passed}/{n} passed`.
 
 ## Phase B — Fork by Execution Mode
 
@@ -389,7 +397,7 @@ identically regardless of path. Only this phase forks:
 Both paths must emit the **identical per-task verdict schema**:
 
 ```
-{ task: string, passed: boolean, tdd_followed: boolean, spec_compliant: boolean,
+{ task: string, passed: boolean, tests_ok: boolean, spec_compliant: boolean,
   lint_pass: boolean, typecheck_pass: boolean, failing_criteria: string[], notes: string }
 ```
 
@@ -420,8 +428,8 @@ TaskCreate({
 })
 ```
 
-The `description` carries the **entire** A3 bundle — task description, acceptance workflows,
-the read-only acceptance tests block, files, tests, done-when criteria, self-review
+The `description` carries the **entire** A3 bundle — task description, critical area,
+acceptance workflows, files, tests, done-when criteria, self-review
 checklist, specialist guidance, shard learnings, and any A2 keyword matches. Teammates do **not** re-read shards; everything is injected here.
 
 ### T2: Spawn builder teammates
@@ -480,32 +488,41 @@ Agent({
            Task: {task name}
            Context: {A3 bundle}
            Rubric: {A4 rubric}
-           Acceptance commit: {current sha — the revision commit if a dispute revised the tests}
+           Base: {base sha of the build}
+           Acceptance commit: {current sha — the revision commit if a dispute revised the
+           tests; "none" when the task has no Critical area}
            Recorded decisions: {this task's SET-Decision lines, or "none"}
            Probing: {the T3 probing block below}
-           Return ONLY this JSON: { task, passed, tdd_followed, spec_compliant,
+           Return ONLY this JSON: { task, passed, tests_ok, spec_compliant,
            lint_pass, typecheck_pass, failing_criteria, notes }"
 })
 ```
 
-**Probing block (pass it verbatim).** Beyond the acceptance tests, try to break the work.
+**Probing block (pass it verbatim).** Beyond the existing tests, try to break the work.
 No worktrees and no source edits — the verifier only ever adds a file and removes it:
 
-1. Check `git diff {sha}..HEAD -- {acceptance files}` is empty. Any change is a failing criterion.
-2. Write up to 3 throwaway probe tests for behavior the acceptance tests do not reach — an
+1. If there is an acceptance commit, check `git diff {sha}..HEAD -- {acceptance files}` is
+   empty and the files pass. Any change or failure is a failing criterion. Then check
+   `git diff {base}..HEAD` on test files that existed at `{base}`: every changed assertion
+   must trace to a spec or `Done when` change; list any that do not as failing criteria.
+2. Run the change. If `CLAUDE.md` names a way to run the app or call the changed code
+   (dev server, CLI, a script), exercise the changed behavior once as a caller would and
+   say in `notes` what you did and saw. A result that contradicts `Done when` is a failing
+   criterion. No way to run it locally: say so in `notes` — not a failure.
+3. Write up to 3 throwaway probe tests for behavior the existing tests do not reach — an
    edge, an ordering, a failure path — derived from `Done when`. Name each
    `zz-set-probe-{task-id}-{n}` with the project's normal test extension and put it where the
    project's runner already finds tests. Follow the project's testing standard for shape.
-3. Take the probe lock before writing: `mkdir "$(git rev-parse --git-common-dir)/set-probe.lock"`
+4. Take the probe lock before writing: `mkdir "$(git rev-parse --git-common-dir)/set-probe.lock"`
    (atomic; if it exists, another verifier is probing — retry for up to 2 minutes, then skip).
    Run each probe by explicit file path with the test command from `CLAUDE.md`, then delete
    the probe file and the lock in the same command, pass or fail. If `CLAUDE.md` gives no way
    to run a single test file, skip probing and say so in `notes` — a skipped probe is not a failure.
-4. Never edit an existing file, never commit a probe, never leave one behind. A failing probe
+5. Never edit an existing file, never commit a probe, never leave one behind. A failing probe
    goes in `failing_criteria` with the failing assertion inline; the builder gets a fix task
    and adds permanent coverage only if the flow is important and the project's testing
    standard allows it.
-5. Do not mutate source to prove a guard. Mutation-proving is the builder's job where the
+6. Do not mutate source to prove a guard. Mutation-proving is the builder's job where the
    project's standard requires it; check the builder's `notes` name the guard and the test
    that caught it, and flag a guard with no named test.
 
@@ -525,7 +542,7 @@ and `← verifier-{task-id} :: {passed/failed}` when its verdict returns. `verif
 is the label you print, not the agent's `name` — see above.
 
 **Concurrency ceiling of 4.** Spawn a verifier when its builder reports the task
-complete. If 4 verifiers are already running, queue the rest and spawn as earlier ones
+complete — on a critical-area task, once its acceptance tests pass (Phase B-accept). If 4 verifiers are already running, queue the rest and spawn as earlier ones
 finish. This bounds token cost and file contention on large plans without serializing
 verification.
 
@@ -593,16 +610,17 @@ request shutdown, and report the blocker to the user.
 Invoke the **`Workflow` tool** with a script that executes the brief. The script must:
 
 1. **Respect the dependency graph.** Tasks with no `Blocked by` run in parallel; dependent tasks wait. Use `pipeline()` / `parallel()` honoring each task's `Blocked by`.
-2. **Spawn one builder `agent()` per task**, passing `agentType` = the task's `Specialist` (omit / generic builder when "generic"). The prompt must carry the task's Phase-A context bundle — including the Phase B0 acceptance tests block — **plus** the TESTING RULES and RULES sections from `references/enhanced-builder-prompt.md`, inlined as literal text — a workflow agent cannot dereference a file path, and it has no TaskList/SendMessage, so the team-workflow steps (claim/report/message-lead) are the only parts that don't apply. Instruct the builder to run the build loop (`references/build-loop.md`) against those read-only tests (existing tests → implement → refactor → lint → typecheck → self-review) and commit when its work is coherent — **not** one forced commit per task, since you also take checkpoint commits and the two would split or duplicate each other.
-3. **Verify each output against the rubric before folding back**, using a verifier `agent({schema})` so each task returns a validated structured verdict, e.g.:
+2. **Spawn one builder `agent()` per task**, passing `agentType` = the task's `Specialist` (omit / generic builder when "generic"). The prompt must carry the task's Phase-A context bundle **plus** the TESTING RULES and RULES sections from `references/enhanced-builder-prompt.md`, inlined as literal text — a workflow agent cannot dereference a file path, and it has no TaskList/SendMessage, so the team-workflow steps (claim/report/message-lead) are the only parts that don't apply. Instruct the builder to run the build loop (`references/build-loop.md`): existing tests → implement → warranted tests → lint → typecheck → self-review — and commit when its work is coherent — **not** one forced commit per task, since you also take checkpoint commits and the two would split or duplicate each other.
+3. **Critical-area tasks get an acceptance author** after the builder returns (Phase B-accept): an author `agent({schema})`; on any failed result, re-invoke the builder with the read-only failing block, then rerun the acceptance files.
+4. **Verify each output against the rubric before folding back**, using a verifier `agent({schema})` so each task returns a validated structured verdict, e.g.:
    ```
-   { task: string, passed: boolean, tdd_followed: boolean, spec_compliant: boolean,
+   { task: string, passed: boolean, tests_ok: boolean, spec_compliant: boolean,
      lint_pass: boolean, typecheck_pass: boolean, failing_criteria: string[], notes: string }
    ```
    The verifier is a *fresh* agent that did not write the task's code, and gets the same T3 probing block as the team path.
-4. **Apply the escalation policy** (A5) for any task whose verdict is `passed: false`.
-5. **Carry peer resolution in the script** (A6, `references/peer-resolution.md` "Workflow path"). Workflow agents cannot message each other, so: the builder schema adds `disputes: [{ artifact, argument }]` and `assumptions: [string]`; the builder prompt carries the decide-and-record rule and the `SET-Decision` trailer format. For each dispute call a respondent `agent({schema})`; on `upheld` re-invoke the builder with the reason; on a rebuttal call an arbiter `agent({schema})`. The script branches on the returned `ruling` only. Pass the post-dispute acceptance sha and the task's `SET-Decision` lines to the verifier.
-6. **Return** one coordinated result: the final diff (it's committed in the worktree/branch) + the array of per-task verdicts.
+5. **Apply the escalation policy** (A5) for any task whose verdict is `passed: false`.
+6. **Carry peer resolution in the script** (A6, `references/peer-resolution.md` "Workflow path"). Workflow agents cannot message each other, so: the builder schema adds `disputes: [{ artifact, argument }]` and `assumptions: [string]`; the builder prompt carries the decide-and-record rule and the `SET-Decision` trailer format. For each dispute call a respondent `agent({schema})`; on `upheld` re-invoke the builder with the reason; on a rebuttal call an arbiter `agent({schema})`. The script branches on the returned `ruling` only. Pass the post-dispute acceptance sha and the task's `SET-Decision` lines to the verifier.
+7. **Return** one coordinated result: the final diff (it's committed in the worktree/branch) + the array of per-task verdicts.
 
 Author the workflow script to keep intermediate builder output in script variables — do not pull every builder transcript into your context. You receive only the final verdicts + diff.
 

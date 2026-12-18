@@ -12,7 +12,7 @@ SET combines the Superpowers Claude Code plugin with Claude Code's native Agent 
 
 **Agent Teams** — Claude Code's native multi-agent coordination, where the lead session acts as coordinator over builder and verifier teammates sharing a task list. This is the default `/set-build` path. (A dynamic-workflow mode is available via `/set-build --use-workflow`, and is also the fallback when Agent Teams are unavailable.)
 
-The innovation is in the integration layer: six custom commands (`/set-init`, `/set-design`, `/set-plan`, `/set-build`, `/set-review`, `/set-learn`) that bridge these systems into a single end-to-end workflow, adding project initialization with auto-scaffolded domain specialists, independently authored acceptance tests, spec compliance verification, domain-specialist routing, and a persistent self-improving learning loop.
+The innovation is in the integration layer: six custom commands (`/set-init`, `/set-design`, `/set-plan`, `/set-build`, `/set-review`, `/set-learn`) that bridge these systems into a single end-to-end workflow, adding project initialization with auto-scaffolded domain specialists, independent acceptance tests for critical areas, spec compliance verification, domain-specialist routing, and a persistent self-improving learning loop.
 
 ---
 
@@ -34,11 +34,11 @@ SET compiles the plan into a build brief and, by default, runs it as a native Ag
 
 Claims an unblocked task
 
-Runs the acceptance tests a separate agent wrote for it, plus the existing tests for the files it touches
+Runs the existing tests for the files it touches
 
-Implements until they pass
+Implements the task, adding a test only where one is warranted
 
-Refactors while keeping tests green
+On a critical-area task, hands off to a separate agent who writes acceptance tests from the spec, and fixes the code if they fail
 
 Runs lint, type checks, and a self-review checklist
 

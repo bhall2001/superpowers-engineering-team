@@ -320,7 +320,7 @@ Step 5 relaying the digest, which is reporting, not autonomy.
 
 - Resumability after a crash (deliberate — see Mechanism)
 - Autonomy on `/set-init` and `/set-learn`
-- Any change to the four-lens return contract or the build's TDD/verifier bar
+- Any change to the four-lens return contract or the build's test/verifier bar
 - Pushing, PR creation, or merging under any flag
 - Any notification channel reaching outside this machine — no network calls, no telemetry,
   no update-available check against GitHub. (The digest is delivered two ways locally:

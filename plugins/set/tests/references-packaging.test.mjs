@@ -10,7 +10,7 @@ const installer = readFileSync(join(REPO, "install.sh"), "utf8");
 // install.sh ships reference docs by name, from a single hand-maintained list. A file
 // added to references/ but not to that list is silently absent on every installed
 // machine — and a command that cites it then points at nothing. That is how
-// the build loop reference (then tdd-loop.md) was first added.
+// the build loop reference was first added.
 function installedReferences() {
   const m = installer.match(/^SET_REFERENCES="([^"]*)"/m);
   assert.ok(m, "SET_REFERENCES not found in install.sh");
@@ -76,10 +76,10 @@ test("the build loop in init.md is byte-identical to references/build-loop.md", 
 test("update.md defers to the canonical loop instead of carrying its own copy", () => {
   const update = readFileSync(join(REPO, "plugins/set/commands/update.md"), "utf8");
   assert.match(update, /references\/build-loop\.md/, "update.md must cite the canonical loop");
-  assert.match(update, /### Per-Task TDD Loop/, "update.md must still recognize the pre-1.7.0 heading to migrate it");
+  assert.match(update, /\^### Per-Task \.\* Loop/, "update.md must still recognize pre-1.7.0 loop headings to migrate them");
   assert.doesNotMatch(
     update,
-    /Start from the task's acceptance tests, if it has any/,
+    /Before editing a file, run the existing tests that exercise it/,
     "update.md re-inlined the loop; it should read references/build-loop.md instead",
   );
 });
@@ -141,10 +141,10 @@ test("agents settle ambiguity and disputes among themselves, per peer-resolution
 // The loop defers to the project's testing standard first, and the acceptance-test
 // contract is cited from every file that depends on it. A command that drops the citation
 // silently reverts to builder-authored tests.
-test("the build loop reads project testing standards first and starts from the acceptance tests", () => {
+test("the build loop reads project testing standards first and runs existing tests before editing", () => {
   const loop = readFileSync(join(REF_DIR, "build-loop.md"), "utf8");
   assert.match(loop, /^0\. Read the testing standards this file names/m, "step 0 (project standards first) missing");
-  assert.match(loop, /^1\. Start from the task's acceptance tests, if it has any/m);
+  assert.match(loop, /^1\. Before editing a file, run the existing tests that exercise it/m);
 });
 
 // testing-principles.md defines two artifacts that are copied, not cited: the fenced
@@ -198,6 +198,6 @@ test("plan, build and the builder prompt all cite the acceptance-test contract",
 
 test("the per-task verdict schema is unchanged", () => {
   const build = readFileSync(join(REPO, "plugins/set/commands/build.md"), "utf8");
-  const schema = "{ task: string, passed: boolean, tdd_followed: boolean, spec_compliant: boolean,\n  lint_pass: boolean, typecheck_pass: boolean, failing_criteria: string[], notes: string }";
+  const schema = "{ task: string, passed: boolean, tests_ok: boolean, spec_compliant: boolean,\n  lint_pass: boolean, typecheck_pass: boolean, failing_criteria: string[], notes: string }";
   assert.ok(build.includes(schema), "verdict schema in build.md changed — the guard hook and Phase C key off it");
 });

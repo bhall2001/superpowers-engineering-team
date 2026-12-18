@@ -26,14 +26,14 @@ const VERIFIER_PROMPT = `You verify one task. You write NO code — verification
            Task: T-add-thing
            Context: ...
            Rubric: ...
-           Return ONLY this JSON: { task, passed, tdd_followed, spec_compliant,
+           Return ONLY this JSON: { task, passed, tests_ok, spec_compliant,
            lint_pass, typecheck_pass, failing_criteria, notes }`;
 
-const SCHEMA_ONLY_PROMPT = `Check the task and return { task, passed, tdd_followed, spec_compliant, notes }`;
+const SCHEMA_ONLY_PROMPT = `Check the task and return { task, passed, tests_ok, spec_compliant, notes }`;
 const NO_CODE_ONLY_PROMPT = `Look at the diff. You write NO code. Tell me if it is fine.`;
 
 const BUILDER_PROMPT = `Task: T-add-thing
-TDD steps: write the failing test first, then implement.
+Steps: run the existing tests, then implement.
 Done when: the endpoint returns 200.
 You are a builder on a SET team. Commit when green.`;
 
@@ -91,7 +91,7 @@ test("partial schema (only 'passed') is not verifier-shaped → allow", () => {
 });
 
 test("non-Agent tool → allow (defensive; the matcher should prevent it)", () => {
-  const r = runHook(HOOK, { ...BASE, tool_name: "Bash", tool_input: { command: "echo NO code passed spec_compliant tdd_followed" } });
+  const r = runHook(HOOK, { ...BASE, tool_name: "Bash", tool_input: { command: "echo NO code passed spec_compliant tests_ok" } });
   assert.equal(decisionOf(r), null, r.stdout);
 });
 
@@ -111,7 +111,7 @@ test("empty payload → deny, with a reason", () => {
 // Recoverable: the deny message states the fix. Kept as a test so the behaviour is
 // visible and a future change to the markers is a deliberate one.
 test("KNOWN LIMIT: named builder whose prompt quotes the verdict schema → deny (false positive)", () => {
-  const prompt = `${BUILDER_PROMPT}\nThe verifier will later return { passed, tdd_followed, spec_compliant }.`;
+  const prompt = `${BUILDER_PROMPT}\nThe verifier will later return { passed, tests_ok, spec_compliant }.`;
   const r = runHook(HOOK, spawn({ description: "build", prompt, name: "builder-set" }));
   assert.equal(decisionOf(r), "deny");
 });

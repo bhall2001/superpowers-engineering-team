@@ -1,6 +1,6 @@
 # Getting Started with SET
 
-SET (Superpowers Engineering Team) turns Claude Code into a coordinated AI engineering team with independently authored acceptance tests, lean testing rules, spec-first discipline, and a self-improving learning loop.
+SET (Superpowers Engineering Team) turns Claude Code into a coordinated AI engineering team with lean testing rules, independent acceptance tests for critical areas, spec-first discipline, and a self-improving learning loop.
 
 ## Prerequisites
 
@@ -77,7 +77,7 @@ Transposes your design spec into a parallelizable task plan with acceptance work
 /set-build
 ```
 
-Compiles the plan into a build brief, then runs it as a native Agent Team by default: builder teammates fan out — one per task, routed by the task's specialist — alongside a dedicated verifier teammate per task that writes no code. Each builder runs the per-task build loop, and its verifier checks the work against a rubric (spec compliance + acceptance tests + lint/typecheck) before folding it back. All work happens in an isolated git worktree.
+Compiles the plan into a build brief, then runs it as a native Agent Team by default: builder teammates fan out — one per task, routed by the task's specialist — alongside a dedicated verifier teammate per task that writes no code. Each builder runs the per-task build loop, and its verifier checks the work against a rubric (spec compliance + tests + running the change + lint/typecheck) before folding it back. All work happens in an isolated git worktree.
 
 To run the build as a dynamic workflow instead, use `/set-build --use-workflow`.
 

@@ -366,7 +366,7 @@ After approval:
 > "Plan saved to `.claude/plans/{feature-name}.md`. Ready to build? Run `/set-build {feature-name}` to execute it as a native Agent Team by default (or `/set-build {feature-name} --use-workflow` for the dynamic-workflow path)."
 
 **With `--autonomous`:** Do not wait. Re-read the plan against the Step 4 review
-criteria (parallelism marks are real, acceptance criteria are verifiable, TDD steps
+criteria (parallelism marks are real, acceptance criteria are verifiable, test steps
 make sense, no missing tasks) and fix what fails. Then emit the phase-boundary line
 and chain to `/set-build {feature-name}` per the Chaining Contract.
 
