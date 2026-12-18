@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.7.2] — `/set-update` agent-file scan: test mandates, false positives, placement
+
+From a real 1.7.1 run on a 10-agent project.
+
+### Fixed
+- **Test mandates are flagged.** Rules such as "Every new component MUST have a test" or
+  an "Always test:" heading contradict "no new tests needed" without using test-first
+  wording, so the 1.7.1 scan missed them. They now get a proposed rewrite to "only when the
+  testing principles call for one".
+- **False positives can be dismissed for good.** Each hit can be marked "not a conflict";
+  the line is recorded in `.claude/set/agent-scan-ignore.txt` and later runs skip it until
+  its text changes.
+- **The lean-tests bullet lands in the right place.** Placement follows a fixed order:
+  `## Conventions`, then a testing conventions or requirements heading, then a standards or
+  quality section, else a new `## Conventions` section; the first in file order wins a tie.
+  In a section with `###` subsections it goes under a testing subsection or a new
+  `### Testing` one, never at the end of an unrelated list. Agents that only coordinate,
+  plan, or own design are skipped by default.
+- The scan runs on macOS's grep and awk.
+
 ## [1.7.1] — `/set-update` retires test-first wording in agent files; one run is enough
 
 ### Changed
@@ -13,19 +33,12 @@
 - **`/set-update` now migrates agent files to the build loop.** 1.7.0 replaced the loop in
   `CLAUDE.md` but never looked at `.claude/agents/*.md`, so migrated projects kept agents
   (frontmatter descriptions included) telling them to write a failing test before the code.
-  Step 1b now scans every agent file for test-first wording and for test mandates ("every new
-  component MUST have a test", "Always test:"), proposes a per-file rewrite of
+  Step 1b now scans every agent file for test-first wording, proposes a per-file rewrite of
   instruction text, and lists each matching dated learning for the user to retire, keep, or
   edit. The 1d report names every agent file still conflicting with the build loop.
-- **False positives can be dismissed for good.** Each hit can be marked "not a conflict";
-  the line is recorded in `.claude/set/agent-scan-ignore.txt` and later runs skip it until
-  its text changes.
 - **The lean-tests bullet no longer needs an exact `## Conventions` heading.** Without one,
-  `/set-update` places it by a fixed order: `## Conventions`, then a testing conventions or
-  requirements heading, then a standards or quality section, else a new `## Conventions`
-  section. Within a section that has `###` subsections it goes under a testing subsection
-  or a new `### Testing` one, never at the end of an unrelated list. Agents that only
-  coordinate, plan, or own design are skipped by default.
+  `/set-update` offers a nearby standards, quality, or testing section, else a new
+  `## Conventions` section, instead of skipping the file.
 
 ## [1.7.0] — No test-first process; "no new tests needed" by default
 
