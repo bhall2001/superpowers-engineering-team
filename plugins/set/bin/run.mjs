@@ -33,7 +33,7 @@ export function newRunId(featureSlug, date = new Date()) {
     stamp(date),
     slugify(featureSlug),
     slugify(hostname(), 16),
-    randomBytes(2).toString("hex"),
+    randomBytes(4).toString("hex"),
   ].join("-");
 }
 
