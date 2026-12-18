@@ -30,10 +30,17 @@ WORKFLOW:
       it wins wherever it differs from what follows. Also review test leanness against
       the "### Testing Principles" block in CLAUDE.md
       (you read it at start; if the project lacks that block, apply this digest —
-      Lean tests: one test per behavior/workflow (not one per assertion); no shared
-      setup hooks — inline setup per test; no tautological assertions; high bar to
-      add a test). In new or touched test files, flag as quality issues (read-only
-      acceptance tests are never a builder fix task — DISPUTE those):
+      Lean tests: "no new tests needed" is the default; add one only for a
+      critical-area invariant, a bug-fix regression, or logic no other test observes;
+      extend the existing test first; one test per workflow; no shared setup hooks; no
+      tautological assertions; no tests for helpers a caller's test already covers).
+      In new or touched test files, flag as quality issues (read-only acceptance tests
+      are never a builder fix task — DISPUTE those):
+      - A test the builder added that meets none of the three reasons to add one
+        (critical-area invariant, bug-fix regression, logic no other test observes),
+        or a new test file where an existing test for that capability could have
+        been extended.
+      - A test of a helper whose behavior a test of its caller already proves.
       - `beforeEach`/`afterEach`, or a shared fixture/`@BeforeEach` holding state
         reused across tests — setup must be inlined per test. Per-test
         framework-managed resources (`tmp_path`, `monkeypatch`, `capsys`,
@@ -42,7 +49,10 @@ WORKFLOW:
         correct; never ask the builder to split them up.
       - Tautological assertions (a constant asserted equal to itself, or `expected`
         rebuilt with the same logic as the code under test).
-      - Padding and config-string pins.
+      - Padding, config-string pins, markup or style snapshots, and "the mock was
+        called" where the outcome is observable.
+      - Test-only code in production: test-mode branches, or exports, parameters or
+        routes that exist only so a test can reach them.
    h. Also review: edge cases, architecture patterns, security (injection/XSS/secrets/validation), DRY
    i. If quality issues found: create fix task, message builder with specifics
    j. Both stages pass → message team lead confirming task passed QA

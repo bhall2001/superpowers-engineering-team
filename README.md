@@ -2,7 +2,7 @@
 
 A premium AI engineering workflow for [Claude Code](https://docs.anthropic.com/en/docs/claude-code) that turns a single coding assistant into a coordinated, self-improving engineering team.
 
-SET combines [Superpowers](https://github.com/obra/superpowers) (structured design) with Claude Code's native Agent Teams and dynamic workflows (parallel multi-agent execution) into a unified pipeline with TDD enforcement, spec compliance verification, domain-specialist routing, and a two-level self-improving learning loop.
+SET combines [Superpowers](https://github.com/obra/superpowers) (structured design) with Claude Code's native Agent Teams and dynamic workflows (parallel multi-agent execution) into a unified pipeline with independently authored acceptance tests, lean testing rules, spec compliance verification, domain-specialist routing, and a two-level self-improving learning loop.
 
 ## Pipeline
 
@@ -12,7 +12,7 @@ SET combines [Superpowers](https://github.com/obra/superpowers) (structured desi
 /set-design  →  /set-plan  →  /set-build  →  /set-review  →  /set-learn
     |               |              |               |               |
   Design spec   Task plan     Agent Team      4-perspective    Two-level
-  with human    optimized     with TDD        review           learning:
+  with human    optimized     with build     review           learning:
   approval      for parallel  loop + verify   (spec, security, project +
   at each       execution     (dynamic        architecture,    agent
   section                     workflow via    correctness)     evolution
@@ -31,7 +31,7 @@ Agents that repeatedly make the same mistake get that mistake added to their ins
 
 **Domain specialist routing.** `/set-init` scaffolds specialist agents (DB, UI, API, QA, architect) based on your detected stack. `/set-plan` tags each task with the best-fit specialist. `/set-build` routes tasks to the right agent.
 
-**Per-task TDD loop.** A separate agent writes each task's acceptance tests first (workflow-level, and shaped by your project's testing standard); the builder implements against them without editing them, then refactors — looping until all checks (tests, lint, typecheck, self-review) pass. A dedicated verifier teammate then audits each task against a rubric (spec compliance, acceptance tests, independent probes, lint/typecheck), and the team runs a verify-and-revise loop until each task meets the bar.
+**Per-task build loop.** "No new tests needed" is the default; a task gets acceptance tests only when its behavior could break silently (a critical-area invariant, a bug-fix regression, logic no other test observes). A separate agent writes those first (workflow-level, and shaped by your project's testing standard); the builder implements against them without editing them, then refactors — looping until all checks (tests, lint, typecheck, self-review) pass. A dedicated verifier teammate then audits each task against a rubric (spec compliance, acceptance tests, independent probes, lint/typecheck), and the team runs a verify-and-revise loop until each task meets the bar.
 
 ## Install
 
@@ -132,7 +132,7 @@ After this one-time upgrade you'll have the v1 `/set-update`, and from then on *
 | `/set-init` | Setup (once) | Detects stack, scaffolds agents, augments CLAUDE.md, creates directories |
 | `/set-design` | Design | Superpowers brainstorming → approved design spec |
 | `/set-plan` | Plan | Transposes design spec into parallelizable task plan with acceptance workflows and specialist tags |
-| `/set-build` | Build | Native Agent Team — spawns builder teammates (one per task, routed by specialist) each running the per-task TDD loop, plus a dedicated verifier teammate per task that checks it against a rubric. `--use-workflow` runs the same brief as a dynamic workflow instead |
+| `/set-build` | Build | Native Agent Team — spawns builder teammates (one per task, routed by specialist) each running the per-task build loop, plus a dedicated verifier teammate per task that checks it against a rubric. `--use-workflow` runs the same brief as a dynamic workflow instead |
 | `/set-review` | Review | Dynamic-workflow fan-out across 4 lenses (spec compliance, security, architecture, correctness) × affected modules; `--light` runs 4 plain parallel subagents for small diffs |
 | `/set-learn` | Learn | Extracts learnings to CLAUDE.md + evolves agent definitions based on cycle performance |
 | `/set-update` | Maintenance | Updates SET and Superpowers; migrates projects from earlier SET versions |
@@ -163,7 +163,7 @@ After each build/review cycle, run `/set-learn`. It:
 1. Analyzes the full arc — design through review
 2. Extracts project-level learnings (what worked, what failed, recurring bugs) and classifies each against the project's free-form domain taxonomy (`.claude/set/taxonomy.md`) → writes to the appropriate shard(s) in `.claude/set/learnings/`
 3. Routes the rare cross-cutting, universally-applicable learning to CLAUDE.md
-4. Evaluates each agent's performance (QA rejections, review findings, TDD-loop struggles) → proposes updates to agent .md files
+4. Evaluates each agent's performance (QA rejections, review findings, build-loop struggles) → proposes updates to agent .md files
 5. Archives the completed plan
 
 `/set-plan` tags each task with the shard domains it touches. `/set-build` loads only those shards into each task's context — a DB task doesn't see UI learnings, and vice versa. This keeps context lean as the learning base grows.

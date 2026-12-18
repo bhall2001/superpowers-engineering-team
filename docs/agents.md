@@ -74,7 +74,7 @@ During `/set-build`, each task is routed to a builder subagent of the matching s
 
 - **QA rejections** — did this agent's output repeatedly fail spec compliance or quality checks?
 - **Review findings** — did the security or architecture reviewer flag patterns this agent owns?
-- **TDD-loop struggles** — did this agent get stuck on the same errors repeatedly?
+- **Build-loop struggles** — did this agent get stuck on the same errors repeatedly?
 - **Scope violations** — did this agent add features not in the acceptance criteria?
 - **Patterns done well** — what should this agent keep doing?
 

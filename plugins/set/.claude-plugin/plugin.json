@@ -1,7 +1,7 @@
 {
   "name": "set",
-  "version": "1.6.1",
-  "description": "Superpowers Engineering Team — premium AI engineering workflow with native Agent Team parallel execution (plus a dynamic-workflow mode), TDD, and self-improving learning loops",
+  "version": "1.7.0",
+  "description": "Superpowers Engineering Team — premium AI engineering workflow with native Agent Team parallel execution (plus a dynamic-workflow mode), independently authored acceptance tests, lean testing rules, and self-improving learning loops",
   "author": {
     "name": "Bob Hall"
   },
@@ -11,7 +11,7 @@
     "workflow",
     "dynamic-workflows",
     "agent-teams",
-    "tdd",
+    "testing",
     "code-review",
     "compound-learning",
     "superpowers"

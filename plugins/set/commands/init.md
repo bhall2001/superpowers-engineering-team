@@ -387,7 +387,8 @@ wrong specialist.
 Append missing sections only. NEVER overwrite.
 
 This block is what SET adds to someone else's project, so it stays minimal: the
-pipeline, the build commands SET cannot detect at runtime, and the TDD bar. Anything
+pipeline, the build commands SET cannot detect at runtime, the build loop, the testing bar and
+the areas whose tests are never cut. Anything
 discoverable from the project itself — the agent roster in `.claude/agents/`, the
 shards under `.claude/set/learnings/` — is not restated here.
 
@@ -408,10 +409,10 @@ Specialists live in `.claude/agents/`; dated learnings in `.claude/set/learnings
 This codebase is yours: what it's for and how it's built are your call, and you'll keep building on it.
 Inside a SET cycle the approved spec and the acceptance tests are calls already made — build within them, and raise a disagreement instead of working around it.
 
-### Per-Task TDD Loop (enforced by /set-build for every builder)
+### Per-Task Build Loop (enforced by /set-build for every builder)
 0. Read the testing standards this file names, if any, before writing a test — they govern test shape and count and override this loop
-1. Write failing tests first (TDD red phase) — the task's acceptance tests are already written and read-only; add your own only for behavior they cannot reach, and confirm each fails for the RIGHT reason. Lean tests: one test per behavior/workflow (not one per assertion); no shared setup hooks — inline setup per test; no tautological assertions; high bar to add a test
-2. Implement minimal code to pass (TDD green phase)
+1. Start from the task's acceptance tests, if it has any — another agent wrote them, they are read-only, and they fail for the right reason before you begin. Before editing a file, run the existing tests that exercise it. Add a test of your own only when the testing principles call for one and the acceptance tests cannot reach it, and confirm it fails for the right reason first. Lean tests: "no new tests needed" is the default; add one only for a critical-area invariant, a bug-fix regression, or logic no other test observes; extend the existing test first; one test per workflow; no shared setup hooks; no tautological assertions; no tests for helpers a caller's test already covers
+2. Implement until the acceptance tests and the existing tests pass
 3. Refactor while keeping tests green
 4. Run tests — if fail: read error, fix, retry
 5. Run linter/type checker — if fail: fix and retry
@@ -420,32 +421,49 @@ Inside a SET cycle the approved spec and the acceptance tests are calls already 
 
 ### Testing Principles (enforced by /set-build for every builder)
 The project's own testing standard, if it names one, wins where it differs from these.
-1. Fewer, longer tests — one test per behavior/workflow, not one per assertion.
-   Multiple related assertions in one test is expected, not a smell. Never
-   split one workflow into single-assertion tests.
-2. No shared setup hooks — no `beforeEach`/`afterEach`, and no shared fixtures
+1. "No new tests needed" is the normal answer — when existing tests already run
+   the changed path; when the change is copy, layout, docs, config, or a refactor
+   that keeps behavior; or when a break would show up right away.
+2. Add a test only for behavior that could break silently: a denial or invariant
+   in a `### Critical Areas` entry; a bug fix (one regression test that fails
+   when the fix is reverted); or new logic whose outcome no other test observes.
+3. Extend the existing test for that capability before creating a new file.
+   Otherwise write one workflow test at the highest fast layer that reaches the
+   behavior. Mock only what cannot run locally: the network, third parties,
+   platform services.
+4. One test per behavior/workflow — setup, actions, and the assertions that
+   prove it. Multiple related assertions in one test is expected, not a smell.
+   Never split one workflow into single-assertion tests.
+5. No shared setup hooks — no `beforeEach`/`afterEach`, and no shared fixtures
    or `@BeforeEach` methods holding state reused across tests. Inline setup at
    the top of each test. Per-test framework-managed resources (`tmp_path`,
    `monkeypatch`, `capsys`, `@TempDir`) are fine. A shared plain helper
    function is fine once duplication actually hurts — a hook is not.
-3. Prefer flat test files — top-level `test(...)`/`it(...)`, one per workflow.
+6. Prefer flat test files — top-level `test(...)`/`it(...)`, one per workflow.
    A single `describe`/`context` used purely to group is tolerable; nesting
    them, or hanging any setup on them, is not.
-4. No tautological assertions — an assertion needs an independent oracle.
-   Reject identity predicates, constant-to-self pins, algorithm echoes
-   (rebuilding `expected` with the same logic as the code under test), and
-   self-equality checks.
-5. High bar to add a test, especially slow/integration ones — default to
-   not adding one; add only when it falsifies real behavior a faster test
-   can't reach.
-6. No regression tests for improbable bugs unless the flow's importance
-   justifies the ongoing maintenance cost.
-7. No prose/copy-pinning — don't assert on incidental strings (descriptions,
-   warnings). Test behavior and contracts, not copy.
-8. Absence assertions only when state flips (present → action → absent) —
-   not as a lone post-deletion check.
-9. Pick the lightest test flavor that can falsify the behavior — unit
-   before integration before end-to-end.
+7. No tautological assertions — an assertion needs an oracle the production
+   code does not share. Work out expected values in the test, so a wrong
+   production constant or helper still fails it. Reject identity predicates,
+   constant-to-self pins, algorithm echoes, and checks the type system already
+   makes.
+8. No tests for helpers whose behavior a test of their caller already proves.
+   Test a helper directly only when it holds logic no caller-level test reaches.
+9. Assert what a caller would notice — returned data, status or error code,
+   rendered output, stored rows, emitted events. No copy pinning, no markup or
+   style snapshots, no "the mock was called" when the outcome is observable.
+10. Absence assertions only when state flips (present → action → absent) —
+    not as a lone post-deletion check.
+11. Pick the lightest test flavor that can falsify the behavior — unit before
+    integration before end-to-end. End-to-end only for a few user-critical
+    journeys.
+12. No test-only code in production — no test-mode branches, and no exports,
+    parameters or routes that exist only so tests can reach them. Would
+    production keep it if every test were deleted? If not, it does not belong.
+
+### Critical Areas
+A denial or invariant here always gets a test, and no test here is deleted without a surviving guard:
+- [AREA]: [PATHS OR MODULES]
 
 ### Build Commands
 - Tests: `[DETECTED_TEST_COMMAND]`
@@ -455,7 +473,7 @@ The project's own testing standard, if it names one, wins where it differs from 
 - Dev server: `[DETECTED_DEV_COMMAND]`
 ```
 
-The TDD loop above is copied verbatim from `references/tdd-loop.md` — read it from
+The build loop above is copied verbatim from `references/build-loop.md` — read it from
 there rather than retyping it, so this block and `/set-update`'s migration stay
 identical. The Testing Principles block is copied verbatim from
 `references/testing-principles.md` the same way.
@@ -466,6 +484,14 @@ by default: **omit it** when CLAUDE.md already contains a line matching `SET: no
 for confirmation, tell the user the opt-out in one line: "Not your codebase (client repo,
 upstream)? Say so and I'll write `SET: no-ownership` instead." If they opt out, write that
 line in place of the Ownership block.
+
+**Critical Areas is the one block you write from evidence, not copy.** Propose entries
+from what Step 5 found — an auth or session library, payment or billing code, database
+migrations, access-control or permission checks, secrets and credential handling,
+soft delete / restore / backups, anything that publishes or deploys — each with the paths
+that implement it. Ask the user to confirm, edit or add to the list. Keep it short: an
+area belongs here when a silent break would hurt users or their data before anyone
+noticed. If the user names none, omit the block; `/set-update` offers it again later.
 
 Replace `[DETECTED_*]` placeholders with actual commands from Step 5. Omit any line
 whose command was not detected — an empty placeholder is worse than an absent line.
@@ -553,9 +579,10 @@ You are a {domain} specialist agent in the SET workflow. You have deep expertise
 
 ## Conventions
 - {Domain-specific conventions from CLAUDE.md or detected patterns}
-- Lean tests: one test per behavior/workflow (not one per assertion); no shared
-  setup hooks — inline setup per test; no tautological assertions; high bar to
-  add a test.
+- Lean tests: "no new tests needed" is the default; add one only for a
+  critical-area invariant, a bug-fix regression, or logic no other test observes;
+  extend the existing test first; one test per workflow; no shared setup hooks; no
+  tautological assertions; no tests for helpers a caller's test already covers.
 ```
 
 **Frontmatter rules (these make the agent spawnable — do not skip):**
@@ -633,7 +660,8 @@ Enforcement hooks (.claude/settings.json → hooks.PreToolUse):
 CLAUDE.md augmented with:
   - SET pipeline reference
   - Ownership line [✓ written | – opted out (SET: no-ownership)]
-  - Per-task TDD loop
+  - Per-task build loop and testing principles
+  - Critical areas [✓ {n} areas | – none named]
   - Build commands
   - Domain specialists list
 

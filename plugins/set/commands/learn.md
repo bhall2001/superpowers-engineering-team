@@ -89,7 +89,7 @@ Examine the full arc — design through review — not just the final code:
 - Spec ambiguities that led to rework
 
 **Recurring bugs — patterns to prevent:**
-- Errors that appeared repeatedly during the per-task TDD loop
+- Errors that appeared repeatedly during the per-task build loop
 - Common mistakes builder agents made
 - Things linter/type checker caught repeatedly
 - Review/QA findings that could have been caught earlier
@@ -175,6 +175,17 @@ this project's acceptance bar, so a learning captured here may encode a mistake 
 pattern. Tagged entries stay traceable and removable rather than anonymous. Shards are
 plain markdown — a human can delete or promote the entry after verifying.
 
+#### 3d-bis: A rule a check can enforce becomes a check, not prose
+
+Before writing a "What Failed" or "Recurring Bugs" entry, ask whether software could catch
+it: a lint rule, a type, a test that pins two copies equal, or a script in the project's
+validate step. Prose drifts and gets skipped; a failing check does not. If a check can see
+the violation in the file without guessing about other code, propose the check instead
+(file, rule, and the message it prints, which says why) and record a one-line shard entry
+that points at it. If the same review comment appeared twice in this cycle, that is the
+signal. Proposing is all this step does — the human approves it like any other change, and
+it is built in a later cycle, not here.
+
 #### 3e: Global-importance learnings → CLAUDE.md
 
 A learning that every agent must always apply goes into `CLAUDE.md` instead of (or in addition to) a shard. Bar is high — examples: project-wide security rules, absolute conventions that cause silent bugs if missed. Most learnings do NOT meet this bar. When in doubt, shard.
@@ -208,7 +219,7 @@ Only read `.claude/agents/{name}.md` for agents confirmed to have participated. 
 For each confirmed participant, look for:
 - Verification/QA rejections — what was wrong?
 - Review findings in code this agent wrote
-- TDD-loop struggles — errors hit repeatedly (the verifier or test loop flagged the same issue)
+- Build-loop struggles — errors hit repeatedly (the verifier or test loop flagged the same issue)
 - Scope violations — code modified outside assigned task
 - Patterns handled well — clean implementations that passed verification on first attempt
 

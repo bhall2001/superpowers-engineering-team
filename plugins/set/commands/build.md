@@ -1,5 +1,5 @@
 ---
-description: "Executes a SET plan as a native Agent Team: compiles the plan into a build brief (per-task specialist + learning context), spawns parallel TDD builder teammates with a dedicated verifier per task, and schema-verifies each task against the spec before the human gate. Use after /set-plan produces a plan, when a user says 'build it', 'execute the plan', 'start building', or 'run the team'. Add --use-workflow to run the build as a dynamic workflow instead. Do NOT use without an existing plan in .claude/plans/."
+description: "Executes a SET plan as a native Agent Team: compiles the plan into a build brief (per-task specialist + learning context), spawns parallel builder teammates against independently authored acceptance tests, with a dedicated verifier per task, and schema-verifies each task against the spec before the human gate. Use after /set-plan produces a plan, when a user says 'build it', 'execute the plan', 'start building', or 'run the team'. Add --use-workflow to run the build as a dynamic workflow instead. Do NOT use without an existing plan in .claude/plans/."
 ---
 
 # SET Build — Agent Team Execution
@@ -230,19 +230,23 @@ navigation, use the built-in LSP tool.
 
 ### A4: Compose the global verification rubric
 The bar EVERY task must clear before the execution path folds its output back:
-- **Acceptance tests (`tdd_followed`):** when the task has Acceptance Workflows, its acceptance tests exist (Phase B0), were red for a right reason, pass now, and are unchanged since the author's commit (`git diff {sha}..HEAD -- {files}` is empty). Any tests the builder added obey the project's testing standard (`CLAUDE.md` names it) and falsify real behavior. A task with `None` is judged on spec, lint and typecheck alone. The verdict key keeps its name; the guard hook and Phase C key off it.
+- **Acceptance tests (`tdd_followed`):** when the task has Acceptance Workflows, its acceptance tests exist (Phase B0), were red for a right reason, pass now, and are unchanged since the author's commit (`git diff {sha}..HEAD -- {files}` is empty). Any tests the builder added meet the bar for a new test (`references/testing-principles.md` rule 2), obey the project's testing standard (`CLAUDE.md` names it) and falsify real behavior. A task with `None` is judged on spec, lint, typecheck and the existing tests alone. The verdict key keeps its name; the guard hook and Phase C key off it.
 - **Independent probing:** the verifier tries to break the work beyond the acceptance tests with throwaway probe files (see T3). A probe that fails is a `failing_criteria` entry.
 - **Spec compliance:** every "Done when" criterion met; nothing implemented beyond spec.
 - **Recorded decisions:** every `SET-Decision` trailer naming the task is read and judged against the spec (`references/peer-resolution.md`). An assumption the spec contradicts is a `failing_criteria` entry; one it permits is not. A binding ruling is not re-judged.
 - **Quality gates:** lint and typecheck commands from CLAUDE.md "Build Commands" pass clean.
 - **Self-review:** every item in the task's Self-Review Checklist is satisfied.
 - **Test leanness** (digest of `references/testing-principles.md` — resync when
-  editing that file): Lean tests: one test per behavior/workflow (not one per
-  assertion); no shared setup hooks — inline setup per test; no tautological
-  assertions; high bar to add a test. In new or touched test files, flag
-  `beforeEach`/`afterEach` or shared stateful fixtures (per-test framework-managed
-  resources like `tmp_path`/`monkeypatch` are fine), workflows split into
-  single-assertion tests, and tautological assertions. The project's testing standard
+  editing that file): Lean tests: "no new tests needed" is the default; add one only
+  for a critical-area invariant, a bug-fix regression, or logic no other test
+  observes; extend the existing test first; one test per workflow; no shared setup
+  hooks; no tautological assertions; no tests for helpers a caller's test already
+  covers. In new or touched test files, flag builder-added tests that meet none of
+  those three reasons, new files where an existing test could have been extended,
+  helper tests a caller's test already covers, `beforeEach`/`afterEach` or shared
+  stateful fixtures (per-test framework-managed resources like
+  `tmp_path`/`monkeypatch` are fine), workflows split into single-assertion tests,
+  tautological assertions, and test-only code added to production. The project's testing standard
   wins where it differs. This is advisory, not a
   blocking gate — record findings in the verdict's `notes` field. Never add a new
   verdict field for this.
@@ -589,7 +593,7 @@ request shutdown, and report the blocker to the user.
 Invoke the **`Workflow` tool** with a script that executes the brief. The script must:
 
 1. **Respect the dependency graph.** Tasks with no `Blocked by` run in parallel; dependent tasks wait. Use `pipeline()` / `parallel()` honoring each task's `Blocked by`.
-2. **Spawn one builder `agent()` per task**, passing `agentType` = the task's `Specialist` (omit / generic builder when "generic"). The prompt must carry the task's Phase-A context bundle — including the Phase B0 acceptance tests block — **plus** the TESTING RULES and RULES sections from `references/enhanced-builder-prompt.md`, inlined as literal text — a workflow agent cannot dereference a file path, and it has no TaskList/SendMessage, so the team-workflow steps (claim/report/message-lead) are the only parts that don't apply. Instruct the builder to run the TDD loop against those read-only tests (red → green → refactor → lint → typecheck → self-review) and commit when its work is coherent — **not** one forced commit per task, since you also take checkpoint commits and the two would split or duplicate each other.
+2. **Spawn one builder `agent()` per task**, passing `agentType` = the task's `Specialist` (omit / generic builder when "generic"). The prompt must carry the task's Phase-A context bundle — including the Phase B0 acceptance tests block — **plus** the TESTING RULES and RULES sections from `references/enhanced-builder-prompt.md`, inlined as literal text — a workflow agent cannot dereference a file path, and it has no TaskList/SendMessage, so the team-workflow steps (claim/report/message-lead) are the only parts that don't apply. Instruct the builder to run the build loop (`references/build-loop.md`) against those read-only tests (existing tests → implement → refactor → lint → typecheck → self-review) and commit when its work is coherent — **not** one forced commit per task, since you also take checkpoint commits and the two would split or duplicate each other.
 3. **Verify each output against the rubric before folding back**, using a verifier `agent({schema})` so each task returns a validated structured verdict, e.g.:
    ```
    { task: string, passed: boolean, tdd_followed: boolean, spec_compliant: boolean,
@@ -823,7 +827,14 @@ When the selected execution path returns:
    gone (or after 15 minutes with no pid) — but the recovery is only a backstop, not the plan.
 
 1. Run the full test suite yourself one final time.
-2. Present the result at the human gate. Show: tasks passed/failed (from the structured verdicts), the diff stat, any failed-task escalations, and **every `SET-Decision` the agents recorded** (`git log --format='%(trailers:key=SET-Decision,valueonly)' {base}..HEAD`), grouped by task. These were made without you; this is where a human first sees them. Under `--autonomous` they travel to `/set-review` in the payload as claims to audit.
+2. Present the result at the human gate. Show: tasks passed/failed (from the structured verdicts), the diff stat, any failed-task escalations, a **New tests** section, and **every `SET-Decision` the agents recorded** (`git log --format='%(trailers:key=SET-Decision,valueonly)' {base}..HEAD`), grouped by task. These were made without you; this is where a human first sees them. Under `--autonomous` they travel to `/set-review` in the payload as claims to audit.
+
+   **New tests** lists every test file added or extended in `{base}..HEAD`
+   (`git diff --name-status {base}..HEAD` filtered to the project's test paths). For each:
+   the behavior it protects and which of the three reasons it meets (critical-area
+   invariant, bug-fix regression, logic no other test observes). When nothing was added,
+   the section reads `No new tests needed.` This section is carried into the PR body
+   `/set-review` Step 5 opens.
 3. **Frame the verification report as builder self-grading** — useful but biased by construction (a grader checking work produced by the same execution path prefers its own findings). It is never the final word. The independent audit happens in `/set-review`.
 4. Report the worktree location or current branch name.
 5. Then:

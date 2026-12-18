@@ -35,7 +35,9 @@ RULES:
    persisted row). Never assert what the type system guarantees. Never pin config strings
    or copy.
 3. Each test stands alone: setup inline, no hooks that hide setup, no shared mutable
-   state. Follow the project's file location and naming conventions.
+   state. Follow the project's file location and naming conventions. If a test file
+   already covers this capability (search by handler, route, component or service name),
+   add your test to it rather than creating a new file.
 4. Import the real thing under test. If it does not exist yet, create the smallest stub for
    a file this task creates — exports and signatures only, body throws `not implemented` —
    so red fails on behavior and not on a missing import. Never put logic in a stub. A module
@@ -55,8 +57,10 @@ Return ONLY this JSON:
 Authors for tasks with a `Blocked by` list start after the authors of those tasks have
 returned, so the stubs they import exist. Independent tasks run in parallel, ceiling 4.
 
-A task whose Acceptance Workflows are `None` (scaffolding, types, config, a refactor with
-existing coverage) gets no author. Lint, typecheck and `Done when` are its bar.
+A task whose Acceptance Workflows are `None` gets no author. Lint, typecheck, the existing
+tests and `Done when` are its bar. `None` is the common case: `/set-plan` lists a workflow
+only when the task's behavior could break silently (a critical-area invariant, a bug-fix
+regression, logic no other test observes) — `references/testing-principles.md` rules 1–2.
 
 If an author's red is still wrong-reason after its own fixes, retry once with the failure
 message. Still wrong: the task fails per the A5 escalation policy.
