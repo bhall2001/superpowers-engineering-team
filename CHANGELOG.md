@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.7.1] — `/set-update` retires test-first wording in agent files; one run is enough
+
+### Changed
+- **One `/set-update` run finishes the upgrade.** When the installer brings in a newer
+  version, `/set-update` now reads the newly installed command and runs its project
+  migrations in the same run, instead of asking for a second run. It still asks for a
+  second run if the new command cannot be read or you stop part-way. Upgrading from 1.7.0
+  or earlier still takes two runs, since the older command lacks this step.
+
+### Fixed
+- **`/set-update` now migrates agent files to the build loop.** 1.7.0 replaced the loop in
+  `CLAUDE.md` but never looked at `.claude/agents/*.md`, so migrated projects kept agents
+  (frontmatter descriptions included) telling them to write a failing test before the code.
+  Step 1b now scans every agent file for test-first wording, proposes a per-file rewrite of
+  instruction text, and lists each matching dated learning for the user to retire, keep, or
+  edit. The 1d report names every agent file still conflicting with the build loop.
+- **The lean-tests bullet no longer needs an exact `## Conventions` heading.** Without one,
+  `/set-update` offers the closest standards, quality, or testing section, else a new
+  `## Conventions` section, instead of skipping the file.
+
 ## [1.7.0] — No test-first process; "no new tests needed" by default
 
 Follows Kent C. Dodds's current practice in his Kody repo (`docs/contributing/writing-tests.md`,
