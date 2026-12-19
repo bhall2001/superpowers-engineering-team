@@ -1,5 +1,34 @@
 # Changelog
 
+## [1.7.4] — `/set-update` no longer flags SET's own lean-tests bullet
+
+### Fixed
+- **The agent-file scan skips the `- Lean tests:` bullet, only when it matches the
+  digest exactly.** Its wording ("extend the existing test first") matched the test-first
+  pattern, so every migrated agent file was reported as still conflicting with the build
+  loop, on every run. A bullet whose whitespace-normalized text differs from the digest
+  (a declined resync, a second `- Lean tests:` line) is still scanned, as is anything
+  nested under it (`-`, `*`, `+`, `1.`, `2)` items).
+- **A non-UTF-8 or NUL byte no longer loses scan hits.** The scan runs with `LC_ALL=C`
+  and `grep -a`: before, a Latin-1 byte made macOS awk abort, and either byte could make
+  grep print "binary file matches" instead of the line. Because the scan counts bytes,
+  the mandate window widened from 40 to 80.
+- A hit inside a `- Lean tests:` bullet that differs from the digest is offered a resync,
+  keep, or not a conflict, never a rewrite of SET's own wording.
+- An agent filename containing a colon no longer misroutes the scan.
+- Tested on gawk, mawk, one-true-awk (macOS) and busybox awk.
+- **Every agent-file write in Step 1b is checked first.** The Edit and Write tools follow
+  symlinks, so a committed `.claude/agents -> .` plus `x.md -> settings.json` could turn
+  an approved edit into a write to `.claude/settings.json`. Before each write, a read-only
+  check passes only a regular file directly in the project's own `.claude/agents/`, with
+  no other hard links; anything else is reported as "approved, not written".
+- **Step 1b says how to handle a sandbox refusal.** When Claude Code's sandbox blocks an
+  approved write under `.claude/agents/`, retry it once with the sandbox disabled: write
+  the content to a temp file with the Write tool, then check and copy in a single Bash
+  call with both paths single-quoted, repeating the same check. Otherwise, or if refused,
+  show the pending edit and report the file as "approved, not written". A table-driven
+  test runs both blocks and pins the copy's checks to the pre-write check.
+
 ## [1.7.3] — Greenfield projects get a test runner and their first tests
 
 "No new tests needed" was written for a codebase that already has tests. In a new project

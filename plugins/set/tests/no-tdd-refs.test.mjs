@@ -26,6 +26,8 @@ const SCAN_START = "<!-- >>> legacy-test-first-scan -->";
 const SCAN_END = "<!-- <<< legacy-test-first-scan -->";
 const UPDATE = readFileSync(join(REPO, "plugins/set/commands/update.md"), "utf8");
 
+const SCAN_CMD = UPDATE.slice(UPDATE.indexOf(SCAN_START), UPDATE.indexOf(SCAN_END)).match(/```bash\n([\s\S]*?)\n```/)[1];
+
 // update.md's migration scan must name the wording it retires.
 function withoutScanBlock(text) {
   const i = text.indexOf(SCAN_START);
@@ -60,8 +62,7 @@ test("the installer deletes a retired reference file and leaves current ones", (
 });
 
 test("/set-update's scan flags test-first and test-mandate wording, spares the build loop, and honors not-a-conflict", () => {
-  const block = UPDATE.slice(UPDATE.indexOf(SCAN_START), UPDATE.indexOf(SCAN_END));
-  const cmd = block.match(/```bash\n([\s\S]*?)\n```/)[1];
+  const cmd = SCAN_CMD;
   const dir = mkdtempSync(join(tmpdir(), "set-scan-"));
   try {
     mkdirSync(join(dir, ".claude/agents"), { recursive: true });
@@ -108,6 +109,90 @@ test("/set-update's scan flags test-first and test-mandate wording, spares the b
       `.claude/agents/builder.md:${line4}\n.claude/agents/windows.md:description: Follows TDD.\n`,
     );
     assert.deepEqual(scan(), [2, 5, 6, 7].map((n) => `.claude/agents/builder.md:${n}`));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// The digest's own "test first" must not flag, on any awk; everything else still must.
+test("/set-update's scan skips only an exact Lean tests digest, on every available awk", () => {
+  const cmd = SCAN_CMD;
+  const principles = readFileSync(join(REPO, "plugins/set/references/testing-principles.md"), "utf8");
+  const digest = principles
+    .match(/^> Lean tests:[\s\S]*?(?=\n\n)/m)[0]
+    .split("\n")
+    .map((l) => l.replace(/^> /, ""));
+  assert.ok(
+    cmd.includes(`-v digest='${digest.join(" ").replaceAll("'", "'\\''")}'`),
+    "the scan's digest= copy drifted from testing-principles.md",
+  );
+  const wrapped = [`- ${digest[0]}`, ...digest.slice(1).map((l) => `  ${l}`)];
+  const after = (...extra) => ["## Conventions", ...wrapped, ...extra].join("\n") + "\n";
+  const tail = wrapped.length + 2; // first line after the bullet
+  const files = {
+    "wrapped.md": ["## Conventions", "- Use strict types.", ...wrapped].join("\n") + "\n",
+    "oneline.md": `## Conventions\n- ${digest.join(" ")}\n`,
+    "crlf.md": ["## Conventions", ...wrapped, ""].join("\r\n"),
+    "next-bullet.md": after("- Work test-first."),
+    "nested-dash.md": after("  - Always test utilities"),
+    "nested-tab.md": after("  -\tAlways test utilities"),
+    "nested-plus.md": after("  + Always test utilities"),
+    "nested-num.md": after("  1. Always test utilities"),
+    "nested-paren.md": after("  2) Always test utilities"),
+    "after-blank.md": after("", "Follow TDD."),
+    "declined.md": "## Conventions\n- Lean tests: always write a failing test first.\n",
+    "latin1.md": Buffer.concat([Buffer.from("Caf"), Buffer.from([0xe9]), Buffer.from(" notes\nCaf"), Buffer.from([0xe9]), Buffer.from(": follow TDD.\n")]),
+    "co:lon.md": "Follow TDD.\n",
+    "nul.md": "bin\0ary\nFollow TDD.\n",
+    "zz-last.md": "Follow TDD.\n",
+  };
+  const expected = [
+    `.claude/agents/after-blank.md:${tail + 1}`,
+    ".claude/agents/co:lon.md:1",
+    ".claude/agents/declined.md:2",
+    ".claude/agents/latin1.md:2",
+    ".claude/agents/nul.md:2",
+    ...["dash", "num", "paren", "plus", "tab"].map((k) => `.claude/agents/nested-${k}.md:${tail}`),
+    `.claude/agents/next-bullet.md:${tail}`,
+    ".claude/agents/zz-last.md:1",
+  ];
+
+  const awks = [
+    ["awk", "awk"],
+    ["gawk", "gawk"],
+    ["mawk", "mawk"],
+    ["original-awk", "original-awk"],
+    ["busybox", "busybox awk"],
+  ].flatMap(([bin, run]) => {
+    // Absolute path: the shim below is named awk and sits first on PATH.
+    try {
+      const abs = execFileSync("sh", ["-c", `command -v ${bin}`], { encoding: "utf8" }).trim();
+      return [[bin, run.replace(bin, abs)]];
+    } catch {
+      return [];
+    }
+  });
+  assert.ok(awks.length > 0, "no awk found");
+
+  // A UTF-8 locale is what makes a Latin-1 byte break grep and awk without LC_ALL=C.
+  const utf8 = execFileSync("sh", ["-c", "locale -a 2>/dev/null || true"], { encoding: "utf8" })
+    .split("\n")
+    .find((l) => /utf-?8/i.test(l));
+  const dir = mkdtempSync(join(tmpdir(), "set-scan-own-"));
+  try {
+    mkdirSync(join(dir, ".claude/agents"), { recursive: true });
+    mkdirSync(join(dir, "bin"));
+    for (const [name, text] of Object.entries(files)) writeFileSync(join(dir, ".claude/agents", name), text);
+    for (const [bin, run] of awks) {
+      writeFileSync(join(dir, "bin/awk"), `#!/bin/sh\nexec ${run} "$@"\n`, { mode: 0o755 });
+      const out = execFileSync("bash", ["-c", cmd], {
+        cwd: dir,
+        encoding: "latin1",
+        env: { ...process.env, LC_ALL: utf8 ?? "", PATH: `${join(dir, "bin")}:${process.env.PATH}` },
+      });
+      const hits = out.trim().split("\n").filter(Boolean).map((l) => l.match(/^(.*?\.md:\d+):/)[1]);
+      assert.deepEqual([...hits].sort(), [...expected].sort(), `scan with ${bin}`);
+    }
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
