@@ -69,6 +69,7 @@ Read the Superpowers design spec. If none exists, tell the user to run `/set-des
 - Explore directory structure and find related code
 - Identify utilities, patterns, and abstractions to reuse
 - Check git log for recent changes in relevant areas
+- **Check the test harness.** Read the `Tests:` line under `### Build Commands` in CLAUDE.md. If it is marked `(planned — not installed yet)`, or there is no `Tests:` line and no runner config or test directory exists in the repo, the project has no harness yet (see *No test harness yet* below). `none yet (declined at /set-init)` means the user chose not to have one — respect it.
 - **Scan `.claude/agents/`** for project-defined specialist agents. Read each to understand what domains are covered (e.g., DB, UI, API/sync, QA, architecture). You'll tag each task with the best-fit specialist.
 
 ### 3. Write the Plan
@@ -171,6 +172,10 @@ human-facing status only — nothing parses it to decide what to skip.
 
 **Acceptance workflows only where a test is warranted:** "No new tests needed" is the normal answer (`references/testing-principles.md` rules 1–2). List a workflow only when the task's behavior could break silently: a denial or invariant in one of the project's `### Critical Areas`, a bug fix (one workflow that fails when the fix is reverted), or new logic whose outcome no other test observes. Each is an ordered action → observable-result sequence. Fewest that cover the task: a workflow is one test, not one per `Done when` line. Otherwise write `None` and name the reason — usually the existing tests that already run the changed path, or that a break would show up right away (UI, copy, config).
 
+In a project with no tests yet, the test-free reasons rarely hold: no existing test runs the changed path, so new logic — anything that computes, decides, validates or transforms — lists a workflow. Copy, layout, config and pure wiring still get `None`.
+
+**No test harness yet → setting it up is the first task.** When step 2 found no harness and any task lists an acceptance workflow, add a task `Set up the test runner` with no `Blocked by`, and make every task that lists a workflow `Blocked by` it. Its `Done when`: the runner chosen at `/set-init` (or, with none recorded, the stack's conventional one) is a dev dependency with its config committed; the test command runs and exits 0 with zero test files (enable the runner's pass-with-no-tests option where it fails on none); and the `Tests:` line in CLAUDE.md drops its `(planned — not installed yet)` marker, or is added. Its `Acceptance Workflows` is `None — the first real test lands with the first task whose logic calls for one`: no placeholder or smoke test, which rule 7 rejects as tautological. If the user declined a runner, add no setup task and note in the plan's Context that workflows will have nowhere to run.
+
 **Critical area decides who writes the tests.** Set `Critical area` when the task's behavior touches an entry in the project's `### Critical Areas` (read it from `CLAUDE.md`; `none` if the project has no such section). Such a task always lists at least one workflow, for the denial or invariant it touches, and `/set-build` has a separate agent write those tests from the spec after the builder finishes; the builder cannot edit them (`references/acceptance-tests.md`). Every other task's workflows are written by its builder, in the same change as the code. If the project's `CLAUDE.md` names a testing standard, workflows must be expressible within it — it governs test shape and count.
 
 **Self-review checklist in every task:** Each task includes the checklist. Builders must check every box before marking complete. This catches spec drift before QA.
@@ -188,6 +193,7 @@ After writing, review critically:
 - Are acceptance criteria specific enough to verify?
 - Does each task's Acceptance Workflows list name real caller-observable behavior that meets the bar for a new test (or an honest `None` with its reason), with no per-criterion padding?
 - Is every task whose behavior touches a `### Critical Areas` entry marked with `Critical area`, with at least one workflow?
+- If the project has no test harness yet, is `Set up the test runner` the first task, blocking every task with a workflow?
 - Any missing tasks?
 
 ### 5. Present for Approval

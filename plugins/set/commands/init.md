@@ -411,7 +411,7 @@ Inside a SET cycle the approved spec and the acceptance tests are calls already 
 
 ### Per-Task Build Loop (enforced by /set-build for every builder)
 0. Read the testing standards this file names, if any, before writing a test — they govern test shape and count and override this loop
-1. Before editing a file, run the existing tests that exercise it — they are your regression bar
+1. Before editing a file, run the existing tests that exercise it — they are your regression bar. If none exist yet, say so in your report: new logic there is logic no other test observes, so step 3 calls for its first test
 2. Implement the task
 3. Add a test only where the testing principles call for one, in the same change as the code it covers. Lean tests: "no new tests needed" is the default; add one only for a critical-area invariant, a bug-fix regression, or logic no other test observes; extend the existing test first; one test per workflow; no shared setup hooks; no tautological assertions; no tests for helpers a caller's test already covers
 4. Run tests — if fail: read error, fix, retry
@@ -427,6 +427,8 @@ The project's own testing standard, if it names one, wins where it differs from 
 2. Add a test only for behavior that could break silently: a denial or invariant
    in a `### Critical Areas` entry; a bug fix (one regression test that fails
    when the fix is reverted); or new logic whose outcome no other test observes.
+   When no test runs the changed path yet (a new project or module), its new
+   logic qualifies: write the first workflow test for it.
 3. Extend the existing test for that capability before creating a new file.
    Otherwise write one workflow test at the highest fast layer that reaches the
    behavior. Mock only what cannot run locally: the network, third parties,
@@ -493,8 +495,25 @@ that implement it. Ask the user to confirm, edit or add to the list. Keep it sho
 area belongs here when a silent break would hurt users or their data before anyone
 noticed. If the user names none, omit the block; `/set-update` offers it again later.
 
+**No test runner detected → propose one.** A new project has no tests, so the first
+logic a builder writes is logic no other test observes — and the first test needs a runner
+to land in. Rather than leave that choice to whichever builder hits it first, propose the
+stack's conventional runner here: the toolchain's built-in where there is one (`go test
+./...`, `cargo test`, `dotnet test`, `mix test`, `deno test`), otherwise its most common
+choice (Vitest for a Vite or TypeScript project, Jest for other Node, pytest for Python,
+PHPUnit or Pest for PHP, RSpec or Minitest for Ruby). Name it and its command, and ask the
+user to confirm, pick another, or decline. Do not install anything here.
+
+- **Confirmed** → write the `Tests:` line with that command, marked as not yet set up:
+  ``- Tests: `vitest run` (planned — not installed yet)``. `/set-plan` sees the marker and
+  makes installing it the first task of the next plan.
+- **Declined** → write `- Tests: none yet (declined at /set-init)`. `/set-plan` then
+  schedules no setup task, and builders report where a test was called for but had no
+  runner.
+
 Replace `[DETECTED_*]` placeholders with actual commands from Step 5. Omit any line
-whose command was not detected — an empty placeholder is worse than an absent line.
+whose command was not detected — an empty placeholder is worse than an absent line
+(the `Tests:` line is the exception: it follows the no-runner rule above).
 "Dev server" in particular does not exist for a library, CLI, or worker; drop the
 line rather than inventing one. Write each command in the project's own idiom
 (`pytest`, `composer test`, `dotnet test`, `bundle exec rspec`, `go test ./...`,
@@ -631,7 +650,7 @@ Stack detected:
   Languages:    [detected]
   Framework:    [detected]
   Project type: [UI present (kind) | API/service only | CLI/library/job]
-  Test runner:  [detected]
+  Test runner:  [detected | planned: {runner} — /set-plan sets it up | none (declined)]
   Linter:       [detected]
   Type checker: [detected]
 

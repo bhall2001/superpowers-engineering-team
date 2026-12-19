@@ -201,3 +201,17 @@ test("the per-task verdict schema is unchanged", () => {
   const schema = "{ task: string, passed: boolean, tests_ok: boolean, spec_compliant: boolean,\n  lint_pass: boolean, typecheck_pass: boolean, failing_criteria: string[], notes: string }";
   assert.ok(build.includes(schema), "verdict schema in build.md changed — the guard hook and Phase C key off it");
 });
+
+// A new project has no tests and no runner. Without these, "no new tests needed" plus
+// "extend the existing test first" leaves the first test with nowhere to go.
+test("greenfield projects get a runner proposed at init and set up first in the plan", () => {
+  const read = (f) => readFileSync(join(REPO, "plugins/set", f), "utf8");
+  const init = read("commands/init.md");
+  const plan = read("commands/plan.md");
+  assert.match(init, /\*\*No test runner detected → propose one\.\*\*/, "init must propose a runner when none is detected");
+  assert.ok(init.includes("(planned — not installed yet)"), "init must mark a proposed runner as not installed");
+  assert.ok(plan.includes("(planned — not installed yet)"), "plan must recognize init's planned-runner marker");
+  assert.match(plan, /\*\*No test harness yet → setting it up is the first task\.\*\*/, "plan must schedule harness setup first");
+  assert.match(read("references/testing-principles.md"), /When no test runs the changed path yet/, "principle 2 must name the greenfield case");
+  assert.match(read("references/build-loop.md"), /If none exist yet, say so/, "build loop step 1 must cover a project with no tests");
+});

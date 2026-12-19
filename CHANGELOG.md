@@ -1,5 +1,26 @@
 # Changelog
 
+## [1.7.3] — Greenfield projects get a test runner and their first tests
+
+"No new tests needed" was written for a codebase that already has tests. In a new project
+nothing set up a runner, and the framing steered builders away from writing the first test.
+
+### Changed
+- **`/set-init` proposes a test runner when none is detected** — the stack's conventional
+  one, confirmed by the user. It installs nothing: it writes the `Tests:` line marked
+  `(planned — not installed yet)`, or records that the user declined.
+- **`/set-plan` makes "Set up the test runner" the first task** when the project has no
+  harness, blocking every task that lists an acceptance workflow. That task adds no
+  placeholder test; the first real test lands with the first logic that calls for one.
+- **Testing principle 2 names the greenfield case:** when no test runs the changed path
+  yet, new logic qualifies and gets the first workflow test. `/set-plan` lists a workflow
+  for new logic in a project with no tests.
+- **Build loop step 1:** a builder who finds no existing tests says so, and step 3 then
+  calls for the first test.
+
+Existing projects pick up the new principle and loop text on the next `/set-update`
+(both blocks are resynced).
+
 ## [1.7.2] — `/set-update` agent-file scan: test mandates, false positives, placement
 
 From a real 1.7.1 run on a 10-agent project.
