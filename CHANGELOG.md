@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.7.4] — `/set-update` no longer flags SET's own lean-tests bullet
+
+### Fixed
+- **The agent-file scan skips the `- Lean tests:` bullet.** Its digest wording ("extend
+  the existing test first") matched the test-first pattern, so every migrated agent file
+  was reported as still conflicting with the build loop, on every run. The scan now skips
+  that bullet and its wrapped lines; the skip ends at the next bullet, a nested bullet, a
+  blank line or unindented text, so real instructions after it are still caught. Wording
+  added inside the bullet is caught by the resync, which compares it to the digest.
+  Tested on gawk, mawk, one-true-awk (macOS) and busybox awk.
+- **Step 1b says how to handle a sandbox refusal.** When Claude Code's sandbox blocks an
+  approved write under `.claude/agents/`, retry that write once with the sandbox disabled.
+
 ## [1.7.3] — Greenfield projects get a test runner and their first tests
 
 "No new tests needed" was written for a codebase that already has tests. In a new project

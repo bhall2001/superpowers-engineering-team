@@ -112,3 +112,68 @@ test("/set-update's scan flags test-first and test-mandate wording, spares the b
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+// SET writes the `- Lean tests:` digest into agent files, and its wording ("extend the
+// existing test first") matches the test-first pattern. The scan must skip that bullet,
+// however it is wrapped, and still catch real instructions right after it. Run on every
+// awk the machine has: macOS ships one-true-awk, Debian mawk, others gawk or busybox.
+test("/set-update's scan skips SET's own Lean tests bullet on every available awk", () => {
+  const block = UPDATE.slice(UPDATE.indexOf(SCAN_START), UPDATE.indexOf(SCAN_END));
+  const cmd = block.match(/```bash\n([\s\S]*?)\n```/)[1];
+  const principles = readFileSync(join(REPO, "plugins/set/references/testing-principles.md"), "utf8");
+  const digest = principles
+    .match(/^> Lean tests:[\s\S]*?(?=\n\n)/m)[0]
+    .split("\n")
+    .map((l) => l.replace(/^> /, ""));
+  const wrapped = [`- ${digest[0]}`, ...digest.slice(1).map((l) => `  ${l}`)];
+  const oneLine = [`- ${digest.join(" ")}`];
+  const files = {
+    "wrapped.md": ["## Conventions", "- Use strict types.", ...wrapped].join("\n") + "\n",
+    "oneline.md": ["## Conventions", ...oneLine].join("\n") + "\n",
+    "crlf.md": ["## Conventions", ...wrapped, ""].join("\r\n"),
+    "next-bullet.md": ["## Conventions", ...wrapped, "- Work test-first."].join("\n") + "\n",
+    "nested.md": ["## Conventions", ...wrapped, "  - Always test utilities"].join("\n") + "\n",
+    "after-blank.md": ["## Conventions", ...wrapped, "", "Follow TDD."].join("\n") + "\n",
+  };
+  const expected = [
+    `.claude/agents/after-blank.md:${wrapped.length + 3}`,
+    `.claude/agents/nested.md:${wrapped.length + 2}`,
+    `.claude/agents/next-bullet.md:${wrapped.length + 2}`,
+  ];
+
+  const awks = [
+    ["awk", "awk"],
+    ["gawk", "gawk"],
+    ["mawk", "mawk"],
+    ["original-awk", "original-awk"],
+    ["busybox", "busybox awk"],
+  ].flatMap(([bin, run]) => {
+    // Resolve to an absolute path now: the shim below is named awk and sits first on PATH.
+    try {
+      const abs = execFileSync("sh", ["-c", `command -v ${bin}`], { encoding: "utf8" }).trim();
+      return [[bin, run.replace(bin, abs)]];
+    } catch {
+      return [];
+    }
+  });
+  assert.ok(awks.length > 0, "no awk found");
+
+  const dir = mkdtempSync(join(tmpdir(), "set-scan-own-"));
+  try {
+    mkdirSync(join(dir, ".claude/agents"), { recursive: true });
+    mkdirSync(join(dir, "bin"));
+    for (const [name, text] of Object.entries(files)) writeFileSync(join(dir, ".claude/agents", name), text);
+    for (const [bin, run] of awks) {
+      writeFileSync(join(dir, "bin/awk"), `#!/bin/sh\nexec ${run} "$@"\n`, { mode: 0o755 });
+      const out = execFileSync("bash", ["-c", cmd], {
+        cwd: dir,
+        encoding: "utf8",
+        env: { ...process.env, PATH: `${join(dir, "bin")}:${process.env.PATH}` },
+      });
+      const hits = out.trim().split("\n").filter(Boolean).map((l) => l.split(":").slice(0, 2).join(":"));
+      assert.deepEqual(hits, expected, `scan with ${bin}`);
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

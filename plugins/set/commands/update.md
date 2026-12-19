@@ -101,6 +101,12 @@ Show the diff. Apply only on confirmation.
 
 #### 1b: Migrate agent scaffolds in `.claude/agents/*.md`
 
+**Edits here may need the sandbox disabled.** Claude Code's default command sandbox can
+refuse writes under `.claude/agents/` ("Operation not permitted"). If an approved edit
+fails that way, retry that write once as a Bash call with `dangerouslyDisableSandbox: true`; the user
+sees a permission prompt for it. Do this only for edits the user already approved, and
+only for files under `.claude/agents/`.
+
 For each file, check the opening line for the stale phrase `specialist on a SET Agent Team`. If found, propose replacing **only** that phrase:
 
 - `You are a {domain} specialist on a SET Agent Team.` → `You are a {domain} specialist agent in the SET workflow.`
@@ -179,7 +185,11 @@ versions still tell the agent to write a failing test before the code, or requir
 test for every change. Both contradict the build loop and the `- Lean tests:` bullet
 ("no new tests needed" is the default). Scan every `.claude/agents/*.md`, frontmatter
 included. Lines the user already marked "not a conflict" are listed in
-`.claude/set/agent-scan-ignore.txt` and dropped from the output:
+`.claude/set/agent-scan-ignore.txt` and dropped from the output. SET's own `- Lean tests:`
+bullet is skipped too, with its wrapped continuation lines (the skip ends at the next
+bullet, a nested bullet, a blank line or unindented text): its digest wording ("extend
+the existing test first") would otherwise match. Wording added inside that bullet is
+caught by the resync above, which compares the bullet to the digest:
 
 <!-- >>> legacy-test-first-scan -->
 ```bash
@@ -187,8 +197,19 @@ IGNORE=.claude/set/agent-scan-ignore.txt; [ -f "$IGNORE" ] || IGNORE=/dev/null
 { grep -HniE '(^|[^a-z])tdd([^a-z]|$)|test[- ]driven|test[- ]first|red[ /-]green|red phase|green phase|failing test (first|before)|(before|first)[^.]*failing test|red output' .claude/agents/*.md
   grep -HniE '(every|each|all) (new )?[a-z/ -]{0,30}(must|should|needs to|has to) (have|get|include|ship with|come with) .{0,40}test|always (write |add )?(a )?tests?([^a-z]|$)|always test|must (always )?be (unit[- ])?tested|(full|100 ?%) (test )?coverage|tests? (are|is) (always )?required' .claude/agents/*.md
 } | sort -t: -k1,1 -k2,2n -u | awk -v ign="$IGNORE" '
+  function load(f,   l, n, b) {
+    while ((getline l < f) > 0) {
+      n++; sub(/\r$/, "", l)
+      if (l ~ /^- Lean tests:/) b = 1
+      else if (l !~ /^[ \t]+[^ \t]/ || l ~ /^[ \t]+[-*] /) b = 0
+      if (b) own[f ":" n] = 1
+    }
+    close(f); seen[f] = 1
+  }
   BEGIN { while ((getline l < ign) > 0) { sub(/\r$/, "", l); skip[l] = 1 } }
-  { sub(/\r$/, ""); f = $0; sub(/:.*/, "", f); t = $0; sub(/^[^:]*:[^:]*:/, "", t); if (!((f ":" t) in skip)) print }'
+  { sub(/\r$/, ""); split($0, p, ":"); f = p[1]; t = $0; sub(/^[^:]*:[^:]*:/, "", t)
+    if (!(f in seen)) load(f)
+    if (!((f ":" p[2]) in own) && !((f ":" t) in skip)) print }'
 ```
 <!-- <<< legacy-test-first-scan -->
 
