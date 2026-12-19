@@ -9,14 +9,20 @@
   loop, on every run. A bullet whose whitespace-normalized text differs from the digest
   (a declined resync, a second `- Lean tests:` line) is still scanned, as is anything
   nested under it (`-`, `*`, `+`, `1.`, `2)` items).
-- **A non-UTF-8 byte no longer loses scan hits.** The scan runs with `LC_ALL=C`: before,
-  a Latin-1 byte made macOS awk abort and GNU grep print "binary file matches" instead of
-  the line.
+- **A non-UTF-8 or NUL byte no longer loses scan hits.** The scan runs with `LC_ALL=C`
+  and `grep -a`: before, a Latin-1 byte made macOS awk abort, and either byte could make
+  grep print "binary file matches" instead of the line. Because the scan counts bytes,
+  the mandate window widened from 40 to 80.
+- A hit inside a `- Lean tests:` bullet that differs from the digest is offered a resync,
+  keep, or not a conflict, never a rewrite of SET's own wording.
 - An agent filename containing a colon no longer misroutes the scan.
 - Tested on gawk, mawk, one-true-awk (macOS) and busybox awk.
 - **Step 1b says how to handle a sandbox refusal.** When Claude Code's sandbox blocks an
-  approved write under `.claude/agents/`, retry it once with the sandbox disabled; if that
-  is refused too, show the pending edit and report the file as "approved, not written".
+  approved write under `.claude/agents/`, retry it once with the sandbox disabled, only
+  after checking the real target (symlinks resolved) is inside the project's
+  `.claude/agents/`, and by copying a temp file written with the Write tool, so no agent
+  text passes through a shell. Otherwise, or if refused, show the pending edit and report
+  the file as "approved, not written".
 
 ## [1.7.3] — Greenfield projects get a test runner and their first tests
 

@@ -26,6 +26,8 @@ const SCAN_START = "<!-- >>> legacy-test-first-scan -->";
 const SCAN_END = "<!-- <<< legacy-test-first-scan -->";
 const UPDATE = readFileSync(join(REPO, "plugins/set/commands/update.md"), "utf8");
 
+const SCAN_CMD = UPDATE.slice(UPDATE.indexOf(SCAN_START), UPDATE.indexOf(SCAN_END)).match(/```bash\n([\s\S]*?)\n```/)[1];
+
 // update.md's migration scan must name the wording it retires.
 function withoutScanBlock(text) {
   const i = text.indexOf(SCAN_START);
@@ -60,8 +62,7 @@ test("the installer deletes a retired reference file and leaves current ones", (
 });
 
 test("/set-update's scan flags test-first and test-mandate wording, spares the build loop, and honors not-a-conflict", () => {
-  const block = UPDATE.slice(UPDATE.indexOf(SCAN_START), UPDATE.indexOf(SCAN_END));
-  const cmd = block.match(/```bash\n([\s\S]*?)\n```/)[1];
+  const cmd = SCAN_CMD;
   const dir = mkdtempSync(join(tmpdir(), "set-scan-"));
   try {
     mkdirSync(join(dir, ".claude/agents"), { recursive: true });
@@ -115,8 +116,7 @@ test("/set-update's scan flags test-first and test-mandate wording, spares the b
 
 // The digest's own "test first" must not flag, on any awk; everything else still must.
 test("/set-update's scan skips only an exact Lean tests digest, on every available awk", () => {
-  const block = UPDATE.slice(UPDATE.indexOf(SCAN_START), UPDATE.indexOf(SCAN_END));
-  const cmd = block.match(/```bash\n([\s\S]*?)\n```/)[1];
+  const cmd = SCAN_CMD;
   const principles = readFileSync(join(REPO, "plugins/set/references/testing-principles.md"), "utf8");
   const digest = principles
     .match(/^> Lean tests:[\s\S]*?(?=\n\n)/m)[0]
@@ -143,6 +143,7 @@ test("/set-update's scan skips only an exact Lean tests digest, on every availab
     "declined.md": "## Conventions\n- Lean tests: always write a failing test first.\n",
     "latin1.md": Buffer.concat([Buffer.from("Caf"), Buffer.from([0xe9]), Buffer.from(" notes\nCaf"), Buffer.from([0xe9]), Buffer.from(": follow TDD.\n")]),
     "co:lon.md": "Follow TDD.\n",
+    "nul.md": "bin\0ary\nFollow TDD.\n",
     "zz-last.md": "Follow TDD.\n",
   };
   const expected = [
@@ -150,6 +151,7 @@ test("/set-update's scan skips only an exact Lean tests digest, on every availab
     ".claude/agents/co:lon.md:1",
     ".claude/agents/declined.md:2",
     ".claude/agents/latin1.md:2",
+    ".claude/agents/nul.md:2",
     ...["dash", "num", "paren", "plus", "tab"].map((k) => `.claude/agents/nested-${k}.md:${tail}`),
     `.claude/agents/next-bullet.md:${tail}`,
     ".claude/agents/zz-last.md:1",

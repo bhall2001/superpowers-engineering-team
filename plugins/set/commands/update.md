@@ -102,12 +102,27 @@ Show the diff. Apply only on confirmation.
 #### 1b: Migrate agent scaffolds in `.claude/agents/*.md`
 
 **Edits here may need the sandbox disabled.** Claude Code's default command sandbox can
-refuse writes under `.claude/agents/` ("Operation not permitted"). If an approved edit
-fails that way, retry that write once as a Bash call with `dangerouslyDisableSandbox: true`
-(depending on the permission mode, the user may be asked to allow it). Do this only for
-edits the user already approved, and only for files under `.claude/agents/`. If the retry
-is refused or fails too, do not try another route: show the pending edit so the user can
-apply it, and list the file in the 1d report as "approved, not written".
+refuse writes under `.claude/agents/` ("Operation not permitted"). Make each approved edit
+with the Edit or Write tool first. If that is refused the same way, retry it once, only
+for an edit the user already approved, like this:
+
+1. **Check the real target stays in the project.** A symlinked file or `.claude/agents/`
+   could point outside it, and the approved diff never showed that target:
+   ```bash
+   AGENTS=$(cd .claude/agents && pwd -P); case "$AGENTS" in "$(pwd -P)"/*) ;; *) AGENTS=/dev/null/x ;; esac
+   T=$(cd "$(dirname -- "$FILE")" && pwd -P)/$(basename -- "$FILE"); [ -L "$FILE" ] && T=$(readlink -f -- "$FILE")
+   case "$T" in "$AGENTS"/*) echo SAFE ;; *) echo "OUTSIDE: $T" ;; esac
+   ```
+   Anything but `SAFE` → do not write; report the file as "approved, not written" and name
+   the target.
+2. **Write the new content to a temp file with the Write tool** (never echo or heredoc
+   agent text into a shell: backticks or `$(…)` in it would run), then copy it with the
+   sandbox off, as a Bash call with `dangerouslyDisableSandbox: true`:
+   `cp -- "$TMP" "$T"`, both paths quoted. Depending on the permission mode, the user may
+   be asked to allow it.
+
+If the retry is refused or fails too, do not try another route: show the pending edit so
+the user can apply it, and list the file in the 1d report as "approved, not written".
 
 For each file, check the opening line for the stale phrase `specialist on a SET Agent Team`. If found, propose replacing **only** that phrase:
 
@@ -192,14 +207,16 @@ bullet is skipped too, with its wrapped continuation lines, but **only when its 
 whitespace-normalized, equals the digest** (its wording, "extend the existing test first",
 would otherwise match). A bullet that differs, because the user declined its resync or
 it is a second `- Lean tests:` line, is scanned like any other line. The `digest=` value
-below is a verbatim copy of the digest in `references/testing-principles.md`:
+below is a verbatim copy of the digest in `references/testing-principles.md`. The scan
+works on bytes, so its `.{0,80}` window between a mandate and the word "test" is 80 bytes:
+a line dense with non-ASCII text can hold fewer characters than that:
 
 <!-- >>> legacy-test-first-scan -->
 ```bash
-export LC_ALL=C   # byte-wise: a Latin-1 byte must not abort awk or turn grep's output into "binary file matches"
+export LC_ALL=C   # byte-wise, and grep -a: a Latin-1 or NUL byte must not abort awk or turn a hit into "binary file matches"
 IGNORE=.claude/set/agent-scan-ignore.txt; [ -f "$IGNORE" ] || IGNORE=/dev/null
-{ grep -HniE '(^|[^a-z])tdd([^a-z]|$)|test[- ]driven|test[- ]first|red[ /-]green|red phase|green phase|failing test (first|before)|(before|first)[^.]*failing test|red output' .claude/agents/*.md
-  grep -HniE '(every|each|all) (new )?[a-z/ -]{0,30}(must|should|needs to|has to) (have|get|include|ship with|come with) .{0,40}test|always (write |add )?(a )?tests?([^a-z]|$)|always test|must (always )?be (unit[- ])?tested|(full|100 ?%) (test )?coverage|tests? (are|is) (always )?required' .claude/agents/*.md
+{ grep -aHniE '(^|[^a-z])tdd([^a-z]|$)|test[- ]driven|test[- ]first|red[ /-]green|red phase|green phase|failing test (first|before)|(before|first)[^.]*failing test|red output' .claude/agents/*.md
+  grep -aHniE '(every|each|all) (new )?[a-z/ -]{0,30}(must|should|needs to|has to) (have|get|include|ship with|come with) .{0,80}test|always (write |add )?(a )?tests?([^a-z]|$)|always test|must (always )?be (unit[- ])?tested|(full|100 ?%) (test )?coverage|tests? (are|is) (always )?required' .claude/agents/*.md
 } | sort -u | awk -v ign="$IGNORE" -v digest='Lean tests: "no new tests needed" is the default; add one only for a critical-area invariant, a bug-fix regression, or logic no other test observes; extend the existing test first; one test per workflow; no shared setup hooks; no tautological assertions; no tests for helpers a caller'\''s test already covers.' '
   function flush(f,   x, i) {
     if (bs) { x = bt; gsub(/[ \t]+/, " ", x); sub(/^ /, "", x); sub(/ $/, "", x)
@@ -226,6 +243,10 @@ IGNORE=.claude/set/agent-scan-ignore.txt; [ -f "$IGNORE" ] || IGNORE=/dev/null
 
 Sort each hit:
 
+- **Inside a `- Lean tests:` bullet** (one that differs from the digest, so the scan
+  did not skip it) → never propose rewriting its wording: the matched text may be SET's
+  own ("extend the existing test first"). Offer **resync to the digest** (the resync
+  step above), **keep**, or **not a conflict**.
 - **Instruction text** (the `description:` value or any line outside a learnings or
   notes heading) → propose a per-file rewrite that keeps the line's other content and
   drops only the test-first part: a description that says the agent follows the old

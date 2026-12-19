@@ -15,7 +15,8 @@ Principles` to find them all; `tests/references-packaging.test.mjs` fails on dri
   TESTING RULES section of `references/enhanced-builder-prompt.md`.
 - **The digest line** — the one-line summary quoted verbatim wherever the full
   block is too heavy: `build-loop.md` step 1, `plan.md`'s task template,
-  `init.md`'s specialist scaffold, `build.md`'s A4 rubric, and the QA prompt.
+  `init.md`'s specialist scaffold, `build.md`'s A4 rubric, the QA prompt, and the
+  `digest=` value in `update.md`'s agent-file scan (shell-quoted: `'` is written `'\''`).
 
 Digest line:
 
