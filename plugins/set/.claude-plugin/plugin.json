@@ -1,6 +1,6 @@
 {
   "name": "set",
-  "version": "1.7.2",
+  "version": "1.7.3",
   "description": "Superpowers Engineering Team — premium AI engineering workflow with native Agent Team parallel execution (plus a dynamic-workflow mode), independently authored acceptance tests, lean testing rules, and self-improving learning loops",
   "author": {
     "name": "Bob Hall"

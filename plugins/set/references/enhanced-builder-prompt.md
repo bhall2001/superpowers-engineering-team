@@ -79,6 +79,8 @@ The project's own testing standard, if it names one, wins where it differs from 
 2. Add a test only for behavior that could break silently: a denial or invariant
    in a `### Critical Areas` entry; a bug fix (one regression test that fails
    when the fix is reverted); or new logic whose outcome no other test observes.
+   When no test runs the changed path yet (a new project or module), its new
+   logic qualifies: write the first workflow test for it.
 3. Extend the existing test for that capability before creating a new file.
    Otherwise write one workflow test at the highest fast layer that reaches the
    behavior. Mock only what cannot run locally: the network, third parties,
