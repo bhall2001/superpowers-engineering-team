@@ -1,5 +1,28 @@
 # Changelog
 
+## [1.7.2] — `/set-update` agent-file scan: test mandates, false positives, placement
+
+From a real 1.7.1 run on a 10-agent project.
+
+### Fixed
+- **Test mandates are flagged.** Rules such as "Every new component MUST have a test" or
+  an "Always test:" heading contradict "no new tests needed" without using test-first
+  wording, so the 1.7.1 scan missed them. They now get a proposed rewrite to "only when the
+  testing principles call for one".
+- **False positives can be dismissed for good.** Each hit can be marked "not a conflict";
+  the line is recorded in `.claude/set/agent-scan-ignore.txt` and later runs skip it until
+  its text changes.
+- **The lean-tests bullet lands in the right place.** Placement follows a fixed order:
+  `## Conventions`, then a testing conventions or requirements heading, then a standards or
+  quality section, else a new `## Conventions` section; the first in file order wins a tie.
+  In a section with `###` subsections it goes under a testing subsection or a new
+  `### Testing` one, never at the end of an unrelated list. Agents that only coordinate,
+  plan, or own design are skipped by default.
+- The scan runs the same on Linux, macOS and Windows (Git Bash): no GNU-only regex, and
+  agent files with CRLF line endings still match their "not a conflict" entries.
+- **Run ids no longer collide.** The random suffix grew from 4 to 8 hex characters; 50 ids
+  started in the same second collided about 2% of the time. Existing ids stay valid.
+
 ## [1.7.1] — `/set-update` retires test-first wording in agent files; one run is enough
 
 ### Changed
@@ -17,7 +40,7 @@
   instruction text, and lists each matching dated learning for the user to retire, keep, or
   edit. The 1d report names every agent file still conflicting with the build loop.
 - **The lean-tests bullet no longer needs an exact `## Conventions` heading.** Without one,
-  `/set-update` offers the closest standards, quality, or testing section, else a new
+  `/set-update` offers a nearby standards, quality, or testing section, else a new
   `## Conventions` section, instead of skipping the file.
 
 ## [1.7.0] — No test-first process; "no new tests needed" by default

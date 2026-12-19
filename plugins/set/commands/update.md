@@ -134,38 +134,61 @@ Do **not** reformat or rewrite anything the user customized — touch only the k
 
 This normalization is **idempotent** and follows the same rule as the rest of Step 1: show each proposed per-file diff and apply only on confirmation.
 
-**Then add or resync the lean-testing convention.** For each `.claude/agents/*.md`
-with a `## Conventions` section, compare it against the digest line in
-`references/testing-principles.md` (quote it from there, verbatim, as a `- Lean tests:`
-bullet):
+**Then add or resync the lean-testing convention.** The bullet is the digest line in
+`references/testing-principles.md`, quoted verbatim as a `- Lean tests:` bullet.
 
-- No line starting `- Lean tests:` → propose appending the bullet.
-- A `- Lean tests:` bullet (with any wrapped continuation lines) that differs from
-  the digest → propose replacing that bullet only. Pre-1.7.0 bullets end
-  "high bar to add a test."
+**Which agents get it.** Agents that write or review code or tests. Skip by default an
+agent whose description or role section says it coordinates or orchestrates, plans
+without implementing, or owns design or UX decisions; list it in the 1d report as
+"skipped: does not write or review tests" so the user can opt it in. Pass over these
+silently on later runs unless the user opts one in.
 
-A file with no `## Conventions` section still gets the bullet, placed by the first
-match:
+**Resync.** A file with a line starting `- Lean tests:` anywhere → if that bullet (with
+any wrapped continuation lines) differs from the digest, propose replacing that bullet
+only, where it is. Pre-1.7.0 bullets end "high bar to add a test."
 
-1. A `##` heading whose text contains `convention`, `standard`, `quality` or `test`
-   (case-insensitive; e.g. `## Engineering Standards`, `## Code Quality`,
-   `## Testing Requirements`) → append the bullet to the end of that section. If
-   several match, prefer one containing `test`.
-2. None → propose a new `## Conventions` section holding only the bullet, at the end
-   of the body but above any learnings or notes heading.
+**Placement** for a file with no `- Lean tests:` line, by the first tier that matches
+(headings compared case-insensitively; within a tier, the first in file order wins):
+
+1. `## Conventions`.
+2. A `##` or `###` heading containing `test` together with `convention`, `standard`,
+   `principle`, `requirement` or `rule` (e.g. `## Testing Requirements`,
+   `## Test File Conventions`).
+3. A `##` heading containing `convention`, `standard` or `quality` (e.g.
+   `## Engineering Standards`, `## Code Quality`).
+4. None → a new `## Conventions` section holding only the bullet, at the end of the
+   body but above any learnings, notes or common-mistakes heading.
+
+Where it goes inside the chosen section:
+
+- A `###` heading, or a `##` section with no `###` subsections → append the bullet to
+  the end of that section's text.
+- A `##` section with `###` subsections → append it to the end of a subsection whose
+  heading contains `test`; if none does, add a `### Testing` subsection at the end of
+  the `##` section holding only the bullet. Never append after a subsection about
+  something else, where the bullet would read as part of that list.
 
 Show the proposed placement in the per-file diff; the user may pick a different
-section or decline. Apply only on confirmation. Record each file as appended,
-resynced, placed under `<heading>`, given a new section, or declined.
+section or decline. Apply only on confirmation. Record each file as resynced, placed
+under `<heading>`, given a `### Testing` subsection, given a new section, skipped, or
+declined.
 
-**Then retire test-first instructions.** SET no longer has a test-first process (see
-`references/build-loop.md`), but agent files written for older versions still tell
-the agent to write a failing test before the code, which contradicts the build loop.
-Scan every `.claude/agents/*.md`, frontmatter included, for:
+**Then retire test-first instructions and test mandates.** SET no longer has a
+test-first process (see `references/build-loop.md`), but agent files written for older
+versions still tell the agent to write a failing test before the code, or require a
+test for every change. Both contradict the build loop and the `- Lean tests:` bullet
+("no new tests needed" is the default). Scan every `.claude/agents/*.md`, frontmatter
+included. Lines the user already marked "not a conflict" are listed in
+`.claude/set/agent-scan-ignore.txt` and dropped from the output:
 
 <!-- >>> legacy-test-first-scan -->
 ```bash
-grep -niE '\btdd\b|test[- ]driven|test[- ]first|red[ /-]green|red phase|green phase|failing test (first|before)|(before|first)[^.]*failing test|red output' .claude/agents/*.md
+IGNORE=.claude/set/agent-scan-ignore.txt; [ -f "$IGNORE" ] || IGNORE=/dev/null
+{ grep -HniE '(^|[^a-z])tdd([^a-z]|$)|test[- ]driven|test[- ]first|red[ /-]green|red phase|green phase|failing test (first|before)|(before|first)[^.]*failing test|red output' .claude/agents/*.md
+  grep -HniE '(every|each|all) (new )?[a-z/ -]{0,30}(must|should|needs to|has to) (have|get|include|ship with|come with) .{0,40}test|always (write |add )?(a )?tests?([^a-z]|$)|always test|must (always )?be (unit[- ])?tested|(full|100 ?%) (test )?coverage|tests? (are|is) (always )?required' .claude/agents/*.md
+} | sort -t: -k1,1 -k2,2n -u | awk -v ign="$IGNORE" '
+  BEGIN { while ((getline l < ign) > 0) { sub(/\r$/, "", l); skip[l] = 1 } }
+  { sub(/\r$/, ""); f = $0; sub(/:.*/, "", f); t = $0; sub(/^[^:]*:[^:]*:/, "", t); if (!((f ":" t) in skip)) print }'
 ```
 <!-- <<< legacy-test-first-scan -->
 
@@ -175,17 +198,29 @@ Sort each hit:
   notes heading) → propose a per-file rewrite that keeps the line's other content and
   drops only the test-first part: a description that says the agent follows the old
   loop now says it follows the SET build loop, and its other conventions stay. A line
-  that is only a test-first instruction is removed. Show the diff; apply only on
-  confirmation.
+  that is only a test-first instruction is removed. A test mandate becomes conditional:
+  "Every new X must have a test" → "Add a test for a new X only when the testing
+  principles call for one"; an "Always test:" heading → "When a test is warranted,
+  prioritize:". Show the diff; apply only on confirmation. The user may instead mark
+  it **not a conflict** (below).
 - **Dated learning** (an entry under a learnings or notes heading, usually starting
   `[YYYY-MM-DD]`) → never rewrite it here. List it for the user with file, line and
-  the entry's first line, and ask per entry: **retire** (delete the entry), **keep**
-  (leave it; it stays in the 1d report as a conflict), or **edit** (the user supplies
-  the new wording). Apply only what they choose.
+  the entry's first line, and ask per entry:
+  - **retire**: delete the entry.
+  - **keep**: leave it; it is a real conflict the user accepts, and it is reported in
+    1d on every run.
+  - **edit**: the user supplies the new wording.
+  - **not a conflict**: the match is a false positive (e.g. the entry praises *not*
+    faking a red test). Leave the entry and append one line to
+    `.claude/set/agent-scan-ignore.txt`: the file path as the scan printed it, a colon,
+    then the matched line's full text, exactly. Create the file if it is absent. Later
+    runs drop that line; if the line's text changes, it is scanned again.
 
-Run the grep again after applying. Every remaining hit goes in the 1d report under
-"agent files still conflicting with the build loop", with the user's reason when
-they chose keep.
+  Apply only what they choose.
+
+Run the scan again after applying. Every remaining hit goes in the 1d report under
+"agent files still conflicting with the build loop", with the user's reason when they
+chose keep. Lines marked not a conflict are not reported.
 
 #### 1c: Verify learning shards are committable
 
@@ -258,7 +293,7 @@ Print nothing when neither artifact was present.
 
 #### 1d: Report migration result
 
-List exactly what was migrated (CLAUDE.md build-loop block: inserted / resynced / replaced legacy loop / already current / declined; CLAUDE.md Testing Principles block: inserted / resynced / already current / declined; Critical Areas: added / already present / none named; ownership line: added / already present / opted out; which agent files had stale-phrase edits; which agent files had frontmatter added, `name:` fixed, or were flagged for review; which agent files got the lean-testing bullet appended, resynced, placed under another heading, or a new Conventions section, and which were declined; which agent files had test-first instructions rewritten, which dated learnings were retired / kept / edited, and **agent files still conflicting with the build loop** (file:line for every hit left by the re-run grep, or "none"); shard trackability: already trackable / `.gitignore` fixed / still ignored by choice; stale Serena bookkeeping: removed / already absent) or confirm the project was already current. Note that plans, specs, shards, and taxonomy need no migration — they are format-compatible with 1.0.
+List exactly what was migrated (CLAUDE.md build-loop block: inserted / resynced / replaced legacy loop / already current / declined; CLAUDE.md Testing Principles block: inserted / resynced / already current / declined; Critical Areas: added / already present / none named; ownership line: added / already present / opted out; which agent files had stale-phrase edits; which agent files had frontmatter added, `name:` fixed, or were flagged for review; which agent files got the lean-testing bullet resynced, placed under `<heading>`, a `### Testing` subsection, or a new Conventions section, which were skipped as not writing or reviewing tests, and which were declined; which agent files had test-first instructions rewritten, which hits were rewritten, retired, kept, edited, or marked not a conflict (and added to `.claude/set/agent-scan-ignore.txt`), and **agent files still conflicting with the build loop** (file:line for every hit left by the re-run grep, or "none"); shard trackability: already trackable / `.gitignore` fixed / still ignored by choice; stale Serena bookkeeping: removed / already absent) or confirm the project was already current. Note that plans, specs, shards, and taxonomy need no migration — they are format-compatible with 1.0.
 
 If shards were just made trackable, say so plainly: the learnings are now visible to `git status` and committing them is the user's call.
 
