@@ -112,17 +112,22 @@ for an edit the user already approved, like this:
    (depending on the permission mode, the user may be asked to allow it). Shell variables
    do not carry over between calls, so the check and the copy must share one. Put the two
    paths in **single quotes** in the first line; if either path contains a `'`, do not
-   retry. The call refuses a target that resolves outside the project's real
-   `.claude/agents/` (a symlinked file or directory) or that has other hard links,
-   because the approved diff never showed where those writes would land:
+   retry. The call writes only a regular file directly in the project's own
+   `.claude/agents/`: it refuses a symlinked file, a `.claude` or `.claude/agents` that is
+   a symlink (even one pointing inside the project), a path with subdirectories or `..`,
+   and a file with other hard links, because the approved diff never showed where those
+   writes would land:
+   <!-- >>> agent-copy -->
    ```bash
    FILE='.claude/agents/NAME.md'; TMP='/path/to/temp-file'
-   AGENTS=$(cd .claude/agents && pwd -P); case "$AGENTS" in "$(pwd -P)"/*) ;; *) AGENTS=/dev/null/x ;; esac
-   T=$(cd "$(dirname -- "$FILE")" && pwd -P)/$(basename -- "$FILE"); [ -L "$FILE" ] && T=$(readlink -f -- "$FILE")
-   case "$T" in "$AGENTS"/*) ;; *) echo "NOT WRITTEN, outside the project: $T"; exit 1 ;; esac
-   [ -f "$T" ] && [ -n "$(find "$T" -prune -links 1)" ] || { echo "NOT WRITTEN, hard-linked or missing: $T"; exit 1; }
-   cp -- "$TMP" "$T" && echo "WRITTEN: $T"
+   no() { echo "NOT WRITTEN, $1: $FILE"; exit 1; }
+   [ "$FILE" = ".claude/agents/$(basename -- "$FILE")" ] || no "not directly in .claude/agents"
+   [ "$(CDPATH= cd .claude/agents 2>/dev/null && pwd -P)" = "$(pwd -P)/.claude/agents" ] || no ".claude/agents is a symlink or missing"
+   [ -f "$FILE" ] && [ ! -L "$FILE" ] || no "symlinked or missing"
+   [ -n "$(find "$FILE" -prune -links 1)" ] || no "hard-linked"
+   cp -- "$TMP" "$FILE" && echo "WRITTEN: $FILE"
    ```
+   <!-- <<< agent-copy -->
    Anything but `WRITTEN` → report the file as "approved, not written" and name the
    target the call printed.
 

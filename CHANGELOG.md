@@ -20,9 +20,11 @@
 - **Step 1b says how to handle a sandbox refusal.** When Claude Code's sandbox blocks an
   approved write under `.claude/agents/`, retry it once with the sandbox disabled: write
   the content to a temp file with the Write tool, then check and copy in a single Bash
-  call with both paths single-quoted. The copy is refused when the target resolves
-  outside the project's `.claude/agents/` (symlinks) or has other hard links. Otherwise,
-  or if refused, show the pending edit and report the file as "approved, not written".
+  call with both paths single-quoted. It writes only a regular file directly in the
+  project's own `.claude/agents/`: a symlinked file, a symlinked `.claude` or
+  `.claude/agents` (even one pointing inside the project), a subdirectory or `..` path,
+  and a hard-linked file are all refused. Otherwise, or if refused, show the pending edit
+  and report the file as "approved, not written". A table-driven test runs the block.
 
 ## [1.7.3] — Greenfield projects get a test runner and their first tests
 
