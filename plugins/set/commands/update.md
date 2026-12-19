@@ -101,10 +101,36 @@ Show the diff. Apply only on confirmation.
 
 #### 1b: Migrate agent scaffolds in `.claude/agents/*.md`
 
+**Check every target before writing it.** The Edit and Write tools follow symlinks, so a
+committed `.claude/agents -> .` plus `x.md -> settings.json` would turn an approved
+agent-file edit into a write to `.claude/settings.json`. Before each write in this step,
+whichever way it is made, run this check on the file in its own Bash call (it only reads,
+so the sandbox can stay on). Put the path in **single quotes**; if it contains a `'`, do
+not write it. It passes only a regular file directly in the project's own
+`.claude/agents/`: it refuses a symlinked file, a `.claude` or `.claude/agents` that is a
+symlink (even one pointing inside the project), a path with subdirectories or `..`, and
+a file with other hard links, because the approved diff never showed where those writes
+would land:
+
+<!-- >>> agent-write-check -->
+```bash
+FILE='.claude/agents/NAME.md'
+no() { echo "NOT WRITTEN, $1: $FILE"; exit 1; }
+[ "$FILE" = ".claude/agents/$(basename -- "$FILE")" ] || no "not directly in .claude/agents"
+[ "$(CDPATH= cd .claude/agents 2>/dev/null && pwd -P)" = "$(pwd -P)/.claude/agents" ] || no ".claude/agents is a symlink or missing"
+[ -f "$FILE" ] && [ ! -L "$FILE" ] || no "symlinked or missing"
+[ -n "$(find "$FILE" -prune -links 1)" ] || no "hard-linked"
+echo "SAFE: $FILE"
+```
+<!-- <<< agent-write-check -->
+
+Anything but `SAFE` → do not write the file; report it as "approved, not written" with the
+reason the check printed.
+
 **Edits here may need the sandbox disabled.** Claude Code's default command sandbox can
 refuse writes under `.claude/agents/` ("Operation not permitted"). Make each approved edit
-with the Edit or Write tool first. If that is refused the same way, retry it once, only
-for an edit the user already approved, like this:
+that passed the check with the Edit or Write tool first. If that is refused the same way,
+retry it once, only for an edit the user already approved, like this:
 
 1. **Write the new content to a temp file with the Write tool**, outside the project.
    Never echo or heredoc agent text into a shell: backticks or `$(…)` in it would run.
@@ -112,11 +138,8 @@ for an edit the user already approved, like this:
    (depending on the permission mode, the user may be asked to allow it). Shell variables
    do not carry over between calls, so the check and the copy must share one. Put the two
    paths in **single quotes** in the first line; if either path contains a `'`, do not
-   retry. The call writes only a regular file directly in the project's own
-   `.claude/agents/`: it refuses a symlinked file, a `.claude` or `.claude/agents` that is
-   a symlink (even one pointing inside the project), a path with subdirectories or `..`,
-   and a file with other hard links, because the approved diff never showed where those
-   writes would land:
+   retry. The call repeats the check above, so the copy is checked in the same call that
+   makes it:
    <!-- >>> agent-copy -->
    ```bash
    FILE='.claude/agents/NAME.md'; TMP='/path/to/temp-file'
@@ -356,7 +379,7 @@ Print nothing when neither artifact was present.
 
 #### 1d: Report migration result
 
-List exactly what was migrated (CLAUDE.md build-loop block: inserted / resynced / replaced legacy loop / already current / declined; CLAUDE.md Testing Principles block: inserted / resynced / already current / declined; Critical Areas: added / already present / none named; ownership line: added / already present / opted out; which agent files had stale-phrase edits; which agent files had frontmatter added, `name:` fixed, or were flagged for review; which agent files got the lean-testing bullet resynced, placed under `<heading>`, a `### Testing` subsection, or a new Conventions section, which were skipped as not writing or reviewing tests, and which were declined; which agent files had test-first instructions rewritten, which hits were rewritten, retired, kept, edited, or marked not a conflict (and added to `.claude/set/agent-scan-ignore.txt`), which approved agent-file edits were not written (sandbox refused the retry; show each pending edit), and **agent files still conflicting with the build loop** (file:line for every hit left by the re-run grep, or "none"); shard trackability: already trackable / `.gitignore` fixed / still ignored by choice; stale Serena bookkeeping: removed / already absent) or confirm the project was already current. Note that plans, specs, shards, and taxonomy need no migration — they are format-compatible with 1.0.
+List exactly what was migrated (CLAUDE.md build-loop block: inserted / resynced / replaced legacy loop / already current / declined; CLAUDE.md Testing Principles block: inserted / resynced / already current / declined; Critical Areas: added / already present / none named; ownership line: added / already present / opted out; which agent files had stale-phrase edits; which agent files had frontmatter added, `name:` fixed, or were flagged for review; which agent files got the lean-testing bullet resynced, placed under `<heading>`, a `### Testing` subsection, or a new Conventions section, which were skipped as not writing or reviewing tests, and which were declined; which agent files had test-first instructions rewritten, which hits were rewritten, retired, kept, edited, or marked not a conflict (and added to `.claude/set/agent-scan-ignore.txt`), which approved agent-file edits were not written (the target check refused it, or the sandbox refused the retry; give the reason and show each pending edit), and **agent files still conflicting with the build loop** (file:line for every hit left by the re-run grep, or "none"); shard trackability: already trackable / `.gitignore` fixed / still ignored by choice; stale Serena bookkeeping: removed / already absent) or confirm the project was already current. Note that plans, specs, shards, and taxonomy need no migration — they are format-compatible with 1.0.
 
 If shards were just made trackable, say so plainly: the learnings are now visible to `git status` and committing them is the user's call.
 

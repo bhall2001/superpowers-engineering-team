@@ -17,14 +17,17 @@
   keep, or not a conflict, never a rewrite of SET's own wording.
 - An agent filename containing a colon no longer misroutes the scan.
 - Tested on gawk, mawk, one-true-awk (macOS) and busybox awk.
+- **Every agent-file write in Step 1b is checked first.** The Edit and Write tools follow
+  symlinks, so a committed `.claude/agents -> .` plus `x.md -> settings.json` could turn
+  an approved edit into a write to `.claude/settings.json`. Before each write, a read-only
+  check passes only a regular file directly in the project's own `.claude/agents/`, with
+  no other hard links; anything else is reported as "approved, not written".
 - **Step 1b says how to handle a sandbox refusal.** When Claude Code's sandbox blocks an
   approved write under `.claude/agents/`, retry it once with the sandbox disabled: write
   the content to a temp file with the Write tool, then check and copy in a single Bash
-  call with both paths single-quoted. It writes only a regular file directly in the
-  project's own `.claude/agents/`: a symlinked file, a symlinked `.claude` or
-  `.claude/agents` (even one pointing inside the project), a subdirectory or `..` path,
-  and a hard-linked file are all refused. Otherwise, or if refused, show the pending edit
-  and report the file as "approved, not written". A table-driven test runs the block.
+  call with both paths single-quoted, repeating the same check. Otherwise, or if refused,
+  show the pending edit and report the file as "approved, not written". A table-driven
+  test runs both blocks and pins the copy's checks to the pre-write check.
 
 ## [1.7.3] — Greenfield projects get a test runner and their first tests
 

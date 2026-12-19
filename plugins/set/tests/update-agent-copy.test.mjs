@@ -8,13 +8,23 @@ import { execFileSync } from "node:child_process";
 const REPO = new URL("../../..", import.meta.url).pathname;
 const UPDATE = readFileSync(join(REPO, "plugins/set/commands/update.md"), "utf8");
 
-// The sandbox-off copy block from /set-update 1b, with its FILE/TMP placeholder line removed.
-const BLOCK = (() => {
-  const s = UPDATE.slice(UPDATE.indexOf("<!-- >>> agent-copy -->"), UPDATE.indexOf("<!-- <<< agent-copy -->"));
+// A /set-update 1b bash block between its markers, as lines, with the placeholder line removed.
+function block(name, first) {
+  const s = UPDATE.slice(UPDATE.indexOf(`<!-- >>> ${name} -->`), UPDATE.indexOf(`<!-- <<< ${name} -->`));
   const body = s.match(/```bash\n([\s\S]*?)\n\s*```/)[1].split("\n").map((l) => l.replace(/^ {3}/, ""));
-  assert.match(body[0], /^FILE='.claude\/agents\/NAME\.md'; TMP=/, "copy block must start with the FILE/TMP line");
-  return body.slice(1).join("\n");
-})();
+  assert.match(body[0], first, `${name} must start with its placeholder line`);
+  return body.slice(1);
+}
+const CHECK = block("agent-write-check", /^FILE='.claude\/agents\/NAME\.md'$/);
+const COPY = block("agent-copy", /^FILE='.claude\/agents\/NAME\.md'; TMP=/);
+
+// The retry repeats the pre-write check verbatim; only the last line differs.
+test("/set-update's sandbox-off copy repeats the pre-write check exactly", () => {
+  assert.deepEqual(COPY.slice(0, -1), CHECK.slice(0, -1));
+  assert.match(CHECK.at(-1), /^echo "SAFE: \$FILE"$/);
+  assert.match(COPY.at(-1), /^cp -- "\$TMP" "\$FILE" && echo "WRITTEN: \$FILE"$/);
+});
+const BLOCK = COPY.join("\n");
 
 // Each case builds a project, runs the block on `file`, and checks what was and was not written.
 const CASES = [
@@ -70,7 +80,7 @@ const CASES = [
 ];
 
 for (const c of CASES) {
-  test(`/set-update's sandbox-off copy: ${c.name}`, () => {
+  test(`/set-update's agent-file check and copy: ${c.name}`, () => {
     const root = mkdtempSync(join(tmpdir(), "set-copy-"));
     const p = join(root, "proj");
     const o = join(root, "outside");
@@ -94,6 +104,14 @@ for (const c of CASES) {
       } catch (e) {
         out = e.stdout;
       }
+      const check = (() => {
+        try {
+          return execFileSync("bash", ["-c", `FILE=${q(c.file)}\n${CHECK.join("\n")}`], { cwd: p, encoding: "utf8" });
+        } catch (e) {
+          return e.stdout;
+        }
+      })();
+      assert.match(check, c.written ? /^SAFE: / : /^NOT WRITTEN, /, `pre-write check: ${check}`);
       const read = (f) => readFileSync(join(p, f), "utf8");
       if (c.written) {
         assert.match(out, /^WRITTEN: /, out);
