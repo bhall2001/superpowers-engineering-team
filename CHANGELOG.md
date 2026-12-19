@@ -18,11 +18,11 @@
 - An agent filename containing a colon no longer misroutes the scan.
 - Tested on gawk, mawk, one-true-awk (macOS) and busybox awk.
 - **Step 1b says how to handle a sandbox refusal.** When Claude Code's sandbox blocks an
-  approved write under `.claude/agents/`, retry it once with the sandbox disabled, only
-  after checking the real target (symlinks resolved) is inside the project's
-  `.claude/agents/`, and by copying a temp file written with the Write tool, so no agent
-  text passes through a shell. Otherwise, or if refused, show the pending edit and report
-  the file as "approved, not written".
+  approved write under `.claude/agents/`, retry it once with the sandbox disabled: write
+  the content to a temp file with the Write tool, then check and copy in a single Bash
+  call with both paths single-quoted. The copy is refused when the target resolves
+  outside the project's `.claude/agents/` (symlinks) or has other hard links. Otherwise,
+  or if refused, show the pending edit and report the file as "approved, not written".
 
 ## [1.7.3] — Greenfield projects get a test runner and their first tests
 

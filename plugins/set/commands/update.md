@@ -106,20 +106,25 @@ refuse writes under `.claude/agents/` ("Operation not permitted"). Make each app
 with the Edit or Write tool first. If that is refused the same way, retry it once, only
 for an edit the user already approved, like this:
 
-1. **Check the real target stays in the project.** A symlinked file or `.claude/agents/`
-   could point outside it, and the approved diff never showed that target:
+1. **Write the new content to a temp file with the Write tool**, outside the project.
+   Never echo or heredoc agent text into a shell: backticks or `$(…)` in it would run.
+2. **Check the target and copy in one Bash call**, with `dangerouslyDisableSandbox: true`
+   (depending on the permission mode, the user may be asked to allow it). Shell variables
+   do not carry over between calls, so the check and the copy must share one. Put the two
+   paths in **single quotes** in the first line; if either path contains a `'`, do not
+   retry. The call refuses a target that resolves outside the project's real
+   `.claude/agents/` (a symlinked file or directory) or that has other hard links,
+   because the approved diff never showed where those writes would land:
    ```bash
+   FILE='.claude/agents/NAME.md'; TMP='/path/to/temp-file'
    AGENTS=$(cd .claude/agents && pwd -P); case "$AGENTS" in "$(pwd -P)"/*) ;; *) AGENTS=/dev/null/x ;; esac
    T=$(cd "$(dirname -- "$FILE")" && pwd -P)/$(basename -- "$FILE"); [ -L "$FILE" ] && T=$(readlink -f -- "$FILE")
-   case "$T" in "$AGENTS"/*) echo SAFE ;; *) echo "OUTSIDE: $T" ;; esac
+   case "$T" in "$AGENTS"/*) ;; *) echo "NOT WRITTEN, outside the project: $T"; exit 1 ;; esac
+   [ -f "$T" ] && [ -n "$(find "$T" -prune -links 1)" ] || { echo "NOT WRITTEN, hard-linked or missing: $T"; exit 1; }
+   cp -- "$TMP" "$T" && echo "WRITTEN: $T"
    ```
-   Anything but `SAFE` → do not write; report the file as "approved, not written" and name
-   the target.
-2. **Write the new content to a temp file with the Write tool** (never echo or heredoc
-   agent text into a shell: backticks or `$(…)` in it would run), then copy it with the
-   sandbox off, as a Bash call with `dangerouslyDisableSandbox: true`:
-   `cp -- "$TMP" "$T"`, both paths quoted. Depending on the permission mode, the user may
-   be asked to allow it.
+   Anything but `WRITTEN` → report the file as "approved, not written" and name the
+   target the call printed.
 
 If the retry is refused or fails too, do not try another route: show the pending edit so
 the user can apply it, and list the file in the 1d report as "approved, not written".
