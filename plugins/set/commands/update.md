@@ -103,9 +103,11 @@ Show the diff. Apply only on confirmation.
 
 **Edits here may need the sandbox disabled.** Claude Code's default command sandbox can
 refuse writes under `.claude/agents/` ("Operation not permitted"). If an approved edit
-fails that way, retry that write once as a Bash call with `dangerouslyDisableSandbox: true`; the user
-sees a permission prompt for it. Do this only for edits the user already approved, and
-only for files under `.claude/agents/`.
+fails that way, retry that write once as a Bash call with `dangerouslyDisableSandbox: true`
+(depending on the permission mode, the user may be asked to allow it). Do this only for
+edits the user already approved, and only for files under `.claude/agents/`. If the retry
+is refused or fails too, do not try another route: show the pending edit so the user can
+apply it, and list the file in the 1d report as "approved, not written".
 
 For each file, check the opening line for the stale phrase `specialist on a SET Agent Team`. If found, propose replacing **only** that phrase:
 
@@ -186,30 +188,39 @@ test for every change. Both contradict the build loop and the `- Lean tests:` bu
 ("no new tests needed" is the default). Scan every `.claude/agents/*.md`, frontmatter
 included. Lines the user already marked "not a conflict" are listed in
 `.claude/set/agent-scan-ignore.txt` and dropped from the output. SET's own `- Lean tests:`
-bullet is skipped too, with its wrapped continuation lines (the skip ends at the next
-bullet, a nested bullet, a blank line or unindented text): its digest wording ("extend
-the existing test first") would otherwise match. Wording added inside that bullet is
-caught by the resync above, which compares the bullet to the digest:
+bullet is skipped too, with its wrapped continuation lines, but **only when its text,
+whitespace-normalized, equals the digest** (its wording, "extend the existing test first",
+would otherwise match). A bullet that differs, because the user declined its resync or
+it is a second `- Lean tests:` line, is scanned like any other line. The `digest=` value
+below is a verbatim copy of the digest in `references/testing-principles.md`:
 
 <!-- >>> legacy-test-first-scan -->
 ```bash
+export LC_ALL=C   # byte-wise: a Latin-1 byte must not abort awk or turn grep's output into "binary file matches"
 IGNORE=.claude/set/agent-scan-ignore.txt; [ -f "$IGNORE" ] || IGNORE=/dev/null
 { grep -HniE '(^|[^a-z])tdd([^a-z]|$)|test[- ]driven|test[- ]first|red[ /-]green|red phase|green phase|failing test (first|before)|(before|first)[^.]*failing test|red output' .claude/agents/*.md
   grep -HniE '(every|each|all) (new )?[a-z/ -]{0,30}(must|should|needs to|has to) (have|get|include|ship with|come with) .{0,40}test|always (write |add )?(a )?tests?([^a-z]|$)|always test|must (always )?be (unit[- ])?tested|(full|100 ?%) (test )?coverage|tests? (are|is) (always )?required' .claude/agents/*.md
-} | sort -t: -k1,1 -k2,2n -u | awk -v ign="$IGNORE" '
-  function load(f,   l, n, b) {
+} | sort -u | awk -v ign="$IGNORE" -v digest='Lean tests: "no new tests needed" is the default; add one only for a critical-area invariant, a bug-fix regression, or logic no other test observes; extend the existing test first; one test per workflow; no shared setup hooks; no tautological assertions; no tests for helpers a caller'\''s test already covers.' '
+  function flush(f,   x, i) {
+    if (bs) { x = bt; gsub(/[ \t]+/, " ", x); sub(/^ /, "", x); sub(/ $/, "", x)
+      if (x == digest) for (i = bs; i <= be; i++) own[f ":" i] = 1 }
+    bs = 0
+  }
+  function load(f,   l, n) {
+    bs = 0
     while ((getline l < f) > 0) {
       n++; sub(/\r$/, "", l)
-      if (l ~ /^- Lean tests:/) b = 1
-      else if (l !~ /^[ \t]+[^ \t]/ || l ~ /^[ \t]+[-*] /) b = 0
-      if (b) own[f ":" n] = 1
+      if (bs && l ~ /^[ \t]+[^ \t]/ && l !~ /^[ \t]+([-*+]|[0-9]+[.)])[ \t]/) { bt = bt " " l; be = n; continue }
+      flush(f)
+      if (l ~ /^- Lean tests:/) { bs = be = n; bt = substr(l, 3) }
     }
-    close(f); seen[f] = 1
+    flush(f); close(f); seen[f] = 1
   }
   BEGIN { while ((getline l < ign) > 0) { sub(/\r$/, "", l); skip[l] = 1 } }
-  { sub(/\r$/, ""); split($0, p, ":"); f = p[1]; t = $0; sub(/^[^:]*:[^:]*:/, "", t)
+  { sub(/\r$/, ""); if (!match($0, /\.md:[0-9]+:/)) next
+    f = substr($0, 1, RSTART + 2); n = substr($0, RSTART + 4, RLENGTH - 5); t = substr($0, RSTART + RLENGTH)
     if (!(f in seen)) load(f)
-    if (!((f ":" p[2]) in own) && !((f ":" t) in skip)) print }'
+    if (!((f ":" n) in own) && !((f ":" t) in skip)) print f ":" n ":" t }' | sort -t: -k1,1 -k2,2n
 ```
 <!-- <<< legacy-test-first-scan -->
 
@@ -314,7 +325,7 @@ Print nothing when neither artifact was present.
 
 #### 1d: Report migration result
 
-List exactly what was migrated (CLAUDE.md build-loop block: inserted / resynced / replaced legacy loop / already current / declined; CLAUDE.md Testing Principles block: inserted / resynced / already current / declined; Critical Areas: added / already present / none named; ownership line: added / already present / opted out; which agent files had stale-phrase edits; which agent files had frontmatter added, `name:` fixed, or were flagged for review; which agent files got the lean-testing bullet resynced, placed under `<heading>`, a `### Testing` subsection, or a new Conventions section, which were skipped as not writing or reviewing tests, and which were declined; which agent files had test-first instructions rewritten, which hits were rewritten, retired, kept, edited, or marked not a conflict (and added to `.claude/set/agent-scan-ignore.txt`), and **agent files still conflicting with the build loop** (file:line for every hit left by the re-run grep, or "none"); shard trackability: already trackable / `.gitignore` fixed / still ignored by choice; stale Serena bookkeeping: removed / already absent) or confirm the project was already current. Note that plans, specs, shards, and taxonomy need no migration — they are format-compatible with 1.0.
+List exactly what was migrated (CLAUDE.md build-loop block: inserted / resynced / replaced legacy loop / already current / declined; CLAUDE.md Testing Principles block: inserted / resynced / already current / declined; Critical Areas: added / already present / none named; ownership line: added / already present / opted out; which agent files had stale-phrase edits; which agent files had frontmatter added, `name:` fixed, or were flagged for review; which agent files got the lean-testing bullet resynced, placed under `<heading>`, a `### Testing` subsection, or a new Conventions section, which were skipped as not writing or reviewing tests, and which were declined; which agent files had test-first instructions rewritten, which hits were rewritten, retired, kept, edited, or marked not a conflict (and added to `.claude/set/agent-scan-ignore.txt`), which approved agent-file edits were not written (sandbox refused the retry; show each pending edit), and **agent files still conflicting with the build loop** (file:line for every hit left by the re-run grep, or "none"); shard trackability: already trackable / `.gitignore` fixed / still ignored by choice; stale Serena bookkeeping: removed / already absent) or confirm the project was already current. Note that plans, specs, shards, and taxonomy need no migration — they are format-compatible with 1.0.
 
 If shards were just made trackable, say so plainly: the learnings are now visible to `git status` and committing them is the user's call.
 

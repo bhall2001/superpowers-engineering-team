@@ -3,15 +3,20 @@
 ## [1.7.4] — `/set-update` no longer flags SET's own lean-tests bullet
 
 ### Fixed
-- **The agent-file scan skips the `- Lean tests:` bullet.** Its digest wording ("extend
-  the existing test first") matched the test-first pattern, so every migrated agent file
-  was reported as still conflicting with the build loop, on every run. The scan now skips
-  that bullet and its wrapped lines; the skip ends at the next bullet, a nested bullet, a
-  blank line or unindented text, so real instructions after it are still caught. Wording
-  added inside the bullet is caught by the resync, which compares it to the digest.
-  Tested on gawk, mawk, one-true-awk (macOS) and busybox awk.
+- **The agent-file scan skips the `- Lean tests:` bullet, only when it matches the
+  digest exactly.** Its wording ("extend the existing test first") matched the test-first
+  pattern, so every migrated agent file was reported as still conflicting with the build
+  loop, on every run. A bullet whose whitespace-normalized text differs from the digest
+  (a declined resync, a second `- Lean tests:` line) is still scanned, as is anything
+  nested under it (`-`, `*`, `+`, `1.`, `2)` items).
+- **A non-UTF-8 byte no longer loses scan hits.** The scan runs with `LC_ALL=C`: before,
+  a Latin-1 byte made macOS awk abort and GNU grep print "binary file matches" instead of
+  the line.
+- An agent filename containing a colon no longer misroutes the scan.
+- Tested on gawk, mawk, one-true-awk (macOS) and busybox awk.
 - **Step 1b says how to handle a sandbox refusal.** When Claude Code's sandbox blocks an
-  approved write under `.claude/agents/`, retry that write once with the sandbox disabled.
+  approved write under `.claude/agents/`, retry it once with the sandbox disabled; if that
+  is refused too, show the pending edit and report the file as "approved, not written".
 
 ## [1.7.3] — Greenfield projects get a test runner and their first tests
 

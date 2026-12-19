@@ -113,11 +113,8 @@ test("/set-update's scan flags test-first and test-mandate wording, spares the b
   }
 });
 
-// SET writes the `- Lean tests:` digest into agent files, and its wording ("extend the
-// existing test first") matches the test-first pattern. The scan must skip that bullet,
-// however it is wrapped, and still catch real instructions right after it. Run on every
-// awk the machine has: macOS ships one-true-awk, Debian mawk, others gawk or busybox.
-test("/set-update's scan skips SET's own Lean tests bullet on every available awk", () => {
+// The digest's own "test first" must not flag, on any awk; everything else still must.
+test("/set-update's scan skips only an exact Lean tests digest, on every available awk", () => {
   const block = UPDATE.slice(UPDATE.indexOf(SCAN_START), UPDATE.indexOf(SCAN_END));
   const cmd = block.match(/```bash\n([\s\S]*?)\n```/)[1];
   const principles = readFileSync(join(REPO, "plugins/set/references/testing-principles.md"), "utf8");
@@ -125,20 +122,37 @@ test("/set-update's scan skips SET's own Lean tests bullet on every available aw
     .match(/^> Lean tests:[\s\S]*?(?=\n\n)/m)[0]
     .split("\n")
     .map((l) => l.replace(/^> /, ""));
+  assert.ok(
+    cmd.includes(`-v digest='${digest.join(" ").replaceAll("'", "'\\''")}'`),
+    "the scan's digest= copy drifted from testing-principles.md",
+  );
   const wrapped = [`- ${digest[0]}`, ...digest.slice(1).map((l) => `  ${l}`)];
-  const oneLine = [`- ${digest.join(" ")}`];
+  const after = (...extra) => ["## Conventions", ...wrapped, ...extra].join("\n") + "\n";
+  const tail = wrapped.length + 2; // first line after the bullet
   const files = {
     "wrapped.md": ["## Conventions", "- Use strict types.", ...wrapped].join("\n") + "\n",
-    "oneline.md": ["## Conventions", ...oneLine].join("\n") + "\n",
+    "oneline.md": `## Conventions\n- ${digest.join(" ")}\n`,
     "crlf.md": ["## Conventions", ...wrapped, ""].join("\r\n"),
-    "next-bullet.md": ["## Conventions", ...wrapped, "- Work test-first."].join("\n") + "\n",
-    "nested.md": ["## Conventions", ...wrapped, "  - Always test utilities"].join("\n") + "\n",
-    "after-blank.md": ["## Conventions", ...wrapped, "", "Follow TDD."].join("\n") + "\n",
+    "next-bullet.md": after("- Work test-first."),
+    "nested-dash.md": after("  - Always test utilities"),
+    "nested-tab.md": after("  -\tAlways test utilities"),
+    "nested-plus.md": after("  + Always test utilities"),
+    "nested-num.md": after("  1. Always test utilities"),
+    "nested-paren.md": after("  2) Always test utilities"),
+    "after-blank.md": after("", "Follow TDD."),
+    "declined.md": "## Conventions\n- Lean tests: always write a failing test first.\n",
+    "latin1.md": Buffer.concat([Buffer.from("Caf"), Buffer.from([0xe9]), Buffer.from(" notes\nCaf"), Buffer.from([0xe9]), Buffer.from(": follow TDD.\n")]),
+    "co:lon.md": "Follow TDD.\n",
+    "zz-last.md": "Follow TDD.\n",
   };
   const expected = [
-    `.claude/agents/after-blank.md:${wrapped.length + 3}`,
-    `.claude/agents/nested.md:${wrapped.length + 2}`,
-    `.claude/agents/next-bullet.md:${wrapped.length + 2}`,
+    `.claude/agents/after-blank.md:${tail + 1}`,
+    ".claude/agents/co:lon.md:1",
+    ".claude/agents/declined.md:2",
+    ".claude/agents/latin1.md:2",
+    ...["dash", "num", "paren", "plus", "tab"].map((k) => `.claude/agents/nested-${k}.md:${tail}`),
+    `.claude/agents/next-bullet.md:${tail}`,
+    ".claude/agents/zz-last.md:1",
   ];
 
   const awks = [
@@ -148,7 +162,7 @@ test("/set-update's scan skips SET's own Lean tests bullet on every available aw
     ["original-awk", "original-awk"],
     ["busybox", "busybox awk"],
   ].flatMap(([bin, run]) => {
-    // Resolve to an absolute path now: the shim below is named awk and sits first on PATH.
+    // Absolute path: the shim below is named awk and sits first on PATH.
     try {
       const abs = execFileSync("sh", ["-c", `command -v ${bin}`], { encoding: "utf8" }).trim();
       return [[bin, run.replace(bin, abs)]];
@@ -158,6 +172,10 @@ test("/set-update's scan skips SET's own Lean tests bullet on every available aw
   });
   assert.ok(awks.length > 0, "no awk found");
 
+  // A UTF-8 locale is what makes a Latin-1 byte break grep and awk without LC_ALL=C.
+  const utf8 = execFileSync("sh", ["-c", "locale -a 2>/dev/null || true"], { encoding: "utf8" })
+    .split("\n")
+    .find((l) => /utf-?8/i.test(l));
   const dir = mkdtempSync(join(tmpdir(), "set-scan-own-"));
   try {
     mkdirSync(join(dir, ".claude/agents"), { recursive: true });
@@ -167,11 +185,11 @@ test("/set-update's scan skips SET's own Lean tests bullet on every available aw
       writeFileSync(join(dir, "bin/awk"), `#!/bin/sh\nexec ${run} "$@"\n`, { mode: 0o755 });
       const out = execFileSync("bash", ["-c", cmd], {
         cwd: dir,
-        encoding: "utf8",
-        env: { ...process.env, PATH: `${join(dir, "bin")}:${process.env.PATH}` },
+        encoding: "latin1",
+        env: { ...process.env, LC_ALL: utf8 ?? "", PATH: `${join(dir, "bin")}:${process.env.PATH}` },
       });
-      const hits = out.trim().split("\n").filter(Boolean).map((l) => l.split(":").slice(0, 2).join(":"));
-      assert.deepEqual(hits, expected, `scan with ${bin}`);
+      const hits = out.trim().split("\n").filter(Boolean).map((l) => l.match(/^(.*?\.md:\d+):/)[1]);
+      assert.deepEqual([...hits].sort(), [...expected].sort(), `scan with ${bin}`);
     }
   } finally {
     rmSync(dir, { recursive: true, force: true });
